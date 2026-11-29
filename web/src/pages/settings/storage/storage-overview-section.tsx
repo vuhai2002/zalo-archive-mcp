@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { StorageOverviewResponse } from "../../../archive-api-types";
 import { api, errorText } from "../../../dashboard-api-client";
-import { useArchiveTimeZone } from "../../../layout/dashboard-shell-context";
+import { useActiveAccountId, useArchiveTimeZone } from "../../../layout/dashboard-shell-context";
 import { IconClock, IconDatabase, IconFileText, IconImage } from "../../../shared/action-and-media-icons";
 import { useConfirmDialog } from "../../../shared/confirm-dialog";
 import { IconChevronDown } from "../../../shared/dashboard-icons";
@@ -11,6 +11,7 @@ import { ErrorNote, LoadingText } from "../../../shared/ui-bits";
 import { useSettingsView } from "../settings-view-context";
 import { archiveTotalBytes, driveBarParts, driveLabel, journalRangeText } from "./storage-display-rules";
 import { StorageFileTile } from "./storage-file-tile";
+import { readStorageView, writeStorageView } from "./storage-view-cache";
 
 const POLL_MS = 2_000;
 
@@ -21,13 +22,25 @@ const POLL_MS = 2_000;
 export function StorageOverviewSection() {
   const tz = useArchiveTimeZone();
   const { go } = useSettingsView();
-  const [data, setData] = useState<StorageOverviewResponse | null>(null);
+  // Mở lại màn này: hiện ngay số liệu lần trước, hỏi máy chủ ở nền (storage-view-cache.ts)
+  const cacheKey = `${useActiveAccountId()}|overview`;
+  const [data, setDataState] = useState<StorageOverviewResponse | null>(() => readStorageView<StorageOverviewResponse>(cacheKey) ?? null);
+  const setData = useCallback(
+    (d: StorageOverviewResponse) => {
+      writeStorageView(cacheKey, d);
+      setDataState(d);
+    },
+    [cacheKey],
+  );
   const [error, setError] = useState<string | null>(null);
   const { confirm, confirmDialog } = useConfirmDialog();
 
-  const load = useCallback((refresh = false) => {
-    api.storage(refresh).then(setData, (err: unknown) => setError(errorText(err)));
-  }, []);
+  const load = useCallback(
+    (refresh = false) => {
+      api.storage(refresh).then(setData, (err: unknown) => setError(errorText(err)));
+    },
+    [setData],
+  );
   useEffect(() => load(), [load]);
   // Đang đo ổ ở nền: hỏi lại tới khi xong
   useEffect(() => {

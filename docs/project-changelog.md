@@ -173,3 +173,7 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
 - "Xem tin gốc" mở tab mới, tab đang dùng giữ nguyên lưới file.
 - Giữ Shift bấm để chọn cả khoảng như File Explorer, ở lưới file và danh sách hội thoại của Quản lý dữ liệu: bấm mục đầu, giữ
   Shift bấm mục cuối là chọn hết ở giữa; Shift bấm vào mục đang chọn thì bỏ chọn cả khoảng.
+- Quản lý dữ liệu quay lại màn trước tức thì: trình duyệt nhớ dữ liệu từng màn (kể cả các trang đã tải, vị trí cuộn) và hiện
+  ngay, hỏi máy chủ ở nền rồi chỉ cập nhật khi có đổi. Máy chủ đếm file theo loại trong một lượt thay vì bốn, và nhớ kết quả
+  các phép đếm nặng tới khi kho có file mới tải xong / bị xóa. Hình xem trước video ở lưới chỉ tải khi ô hiện trên màn hình
+  và dừng tải khi rời màn, không còn chiếm hết kết nối của trình duyệt.

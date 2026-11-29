@@ -139,6 +139,11 @@ lượng và lưới file (tính dung lượng mỗi file một lần). `archive
 Lưới file trả kèm người gửi (tên gợi nhớ / tên Zalo, `isSelf`); ô và cửa sổ xem chọn cách hiện theo đuôi tên (`previewKind`),
 nên ảnh / video / PDF gửi dạng file cũng xem được. Mọi trang gửi `X-Frame-Options: DENY`, riêng `/api/media/:id` gửi
 `SAMEORIGIN` + `frame-ancestors 'self'` (vẫn CSP `sandbox`) để cửa sổ xem nhúng trình xem PDF / văn bản của trình duyệt.
+Tốc độ: `storage/storage-totals-cache.ts` nhớ các phép đếm nặng (đếm theo loại một lượt `storedMediaKindTotals`, hội thoại theo
+dung lượng) tới khi dấu vân tay kho đổi (số đính kèm đã tải, mã đính kèm mới nhất, lúc tải xong gần nhất, lúc đổi hội thoại gần
+nhất - vài ms, đều qua chỉ mục). Phía trình duyệt `storage-view-cache.ts` nhớ từng màn theo nick (stale-while-revalidate): quay
+lại là hiện ngay rồi hỏi lại trang đầu ở nền; xóa file thì xóa bộ nhớ. Hình video ở lưới chỉ tải khi ô hiện ra
+(`lazy-video-thumbnail.tsx`) vì Chrome chỉ mở 6 kết nối tới một địa chỉ.
 
 Tìm người bằng số điện thoại ở ô Tìm kiếm: `POST /api/phone-search` (`dashboard/routes/find-user-routes.ts`) ->
 `phone-lookup/interactive-phone-search.ts`: số đã có trong `phone_lookups` trả ngay; chưa thì gọi `lookupPhone` của phiên đang

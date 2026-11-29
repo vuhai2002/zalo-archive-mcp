@@ -5,6 +5,8 @@ import { IconArrowLeft, IconCheck, IconSearch } from "../../../shared/dashboard-
 import { formatFileSize } from "../../../shared/format-file-size";
 import { ThreadAvatar } from "../../../shared/thread-avatar";
 import { applyRangeToggle, rangeToToggle } from "../../../shared/shift-range-selection";
+import { useActiveAccountId } from "../../../layout/dashboard-shell-context";
+import { clearStorageViewCache } from "./storage-view-cache";
 import { threadDisplayName } from "../../../shared/thread-kind-badge";
 import { useDebouncedValue } from "../../../shared/use-debounced-value";
 import { useLoadMoreWhenVisible } from "../../../shared/use-load-more-when-visible";
@@ -23,6 +25,8 @@ const SORTS: Array<[string, string]> = [
  * Hội thoại xếp theo dung lượng file như "Tin nhắn media" của Zalo PC: tìm theo tên, sắp xếp, tick chọn rồi "Xóa dữ liệu" (xóa
  * file của cả hội thoại, tin nhắn vẫn giữ). Bấm vào tên hội thoại để xem lưới file của nó như Zalo điện thoại.
  */
+const threadKey = (t: StorageThread) => t.threadId;
+
 export function StorageThreadListSection() {
   const { go } = useSettingsView();
   const [query, setQuery] = useState("");
@@ -30,12 +34,18 @@ export function StorageThreadListSection() {
   const [selected, setSelected] = useState<Map<string, number>>(new Map());
   const q = useDebouncedValue(query.trim(), 250);
   const fetchPage = useCallback((offset: number) => api.storageThreads({ sort, query: q || undefined, limit: 50, offset }), [sort, q]);
-  const list = useStoragePagedList<StorageThread, Awaited<ReturnType<typeof fetchPage>>>(fetchPage);
+  const accountId = useActiveAccountId();
+  const scroll = useRef<HTMLDivElement>(null);
+  const list = useStoragePagedList<StorageThread, Awaited<ReturnType<typeof fetchPage>>>(fetchPage, {
+    cacheKey: `${accountId}|threads|${sort}|${q}`,
+    idOf: threadKey,
+    scrollRef: scroll,
+  });
   const removal = useRemoveStoredFiles(() => {
     setSelected(new Map());
+    clearStorageViewCache();
     list.reload();
   });
-  const scroll = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   useLoadMoreWhenVisible({ sentinel, root: scroll, enabled: list.hasMore && !list.error, busy: list.loading, onLoadMore: list.loadMore });
 

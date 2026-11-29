@@ -4,7 +4,8 @@ import { Hono } from "hono";
 import { BACKUP_NAME, storageSummaryState } from "../../archive/archive-storage-summary.js";
 import { MAX_REMOVE_ATTACHMENTS, MAX_REMOVE_THREADS, previewRemoval, removeAttachmentFiles, type RemovalTarget } from "../../archive/remove-attachment-files.js";
 import { findThread } from "../../storage/message-read-queries.js";
-import { storedMediaFiles, threadsByMediaSize, type FileTab, type StoredMediaFile, type ThreadSizeSort } from "../../storage/storage-browse-queries.js";
+import { storedMediaFiles, threadsByMediaSize, type FileTab, type StoredMediaFile, type ThreadSizeSort, storedMediaKindTotals } from "../../storage/storage-browse-queries.js";
+import { cachedUntilArchiveChanges } from "../../storage/storage-totals-cache.js";
 import { groupMosaicIfNoAvatar } from "../../storage/thread-list-extras.js";
 import type { DashboardContext } from "../dashboard-context.js";
 import { mediaUrl } from "../dashboard-dto-mappers.js";
@@ -45,11 +46,9 @@ export function storageManagementRoutes(ctx: DashboardContext): Hono {
 
   const overview = (refresh: boolean): StorageOverviewResponse => {
     const state = storageSummaryState(db, ctx.paths, { refresh });
-    const byKind = (["photo", "video", "file", "voice"] as const).map((tab) => {
-      const r = storedMediaFiles(db, { tab, bigOnly: false, sort: "size", limit: 1, offset: 0 });
-      return { kind: tab as StorageTab, files: r.total, bytes: r.totalBytes };
-    });
-    const big = storedMediaFiles(db, { tab: "all", bigOnly: true, sort: "size", limit: 4, offset: 0 });
+    // Phép đếm nặng (vài trăm ms trên kho lớn): nhớ tới khi kho đổi (storage-totals-cache.ts)
+    const byKind = cachedUntilArchiveChanges(db, "kinds", () => storedMediaKindTotals(db)).map((k) => ({ ...k, kind: k.kind as StorageTab }));
+    const big = cachedUntilArchiveChanges(db, "big-preview", () => storedMediaFiles(db, { tab: "all", bigOnly: true, sort: "size", limit: 4, offset: 0 }));
     const names = new Map<string, string | null>();
     return {
       location: ctx.paths.root,
@@ -63,13 +62,16 @@ export function storageManagementRoutes(ctx: DashboardContext): Hono {
   app.get("/storage", (c) => c.json(overview(c.req.query("refresh") === "1") satisfies StorageOverviewResponse));
 
   app.get("/storage/threads", (c) => {
-    const sort = c.req.query("sort") as ThreadSizeSort;
-    const page = threadsByMediaSize(db, {
-      sort: SORTS.has(sort) ? sort : "size",
-      query: c.req.query("query"),
-      limit: clampInt(c.req.query("limit"), 50, 1, 200),
-      offset: clampInt(c.req.query("offset"), 0, 0, 1_000_000),
-    });
+    const sortParam = c.req.query("sort") as ThreadSizeSort;
+    const sort = SORTS.has(sortParam) ? sortParam : "size";
+    const query = (c.req.query("query") ?? "").trim();
+    const limit = clampInt(c.req.query("limit"), 50, 1, 200);
+    const offset = clampInt(c.req.query("offset"), 0, 0, 1_000_000);
+    // Cả danh sách đã xếp nhớ tới khi kho đổi; mỗi trang chỉ cắt ra từ đó
+    const all = cachedUntilArchiveChanges(db, `threads:${sort}:${query}`, () =>
+      threadsByMediaSize(db, { sort, query, limit: Number.MAX_SAFE_INTEGER, offset: 0 }),
+    );
+    const page = { total: all.total, items: all.items.slice(offset, offset + limit) };
     const items = page.items.map(({ thread: t, files, bytes, lastAt }) => ({
       threadId: t.threadId,
       threadType: t.threadType,

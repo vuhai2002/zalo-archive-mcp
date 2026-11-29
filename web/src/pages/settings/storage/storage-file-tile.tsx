@@ -7,6 +7,7 @@ import { useArchiveTimeZone } from "../../../layout/dashboard-shell-context";
 import { formatDayMonthYear } from "../../../shared/format-archive-time";
 import { formatFileSize } from "../../../shared/format-file-size";
 import { sameOriginUrl } from "../../../shared/same-origin-media-url";
+import { LazyVideoThumbnail } from "./lazy-video-thumbnail";
 import { formatDuration, previewKind, senderLabel } from "./storage-display-rules";
 
 /**
@@ -46,7 +47,7 @@ export function StorageFileTile({
     <div title={title} className={`relative aspect-square overflow-hidden rounded-md border border-line bg-tile ${selected ? "ring-2 ring-zalo-500" : ""}`}>
       {visual && url ? (
         look === "video" ? (
-          <video src={`${url}#t=0.5`} preload="metadata" muted playsInline onError={() => setBroken(true)} className="h-full w-full object-cover" />
+          <LazyVideoThumbnail url={url} onError={() => setBroken(true)} />
         ) : (
           <img src={url} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover" />
         )

@@ -88,6 +88,25 @@ function countAndDedupedBytes(db: DatabaseSync, where: string, params: Record<st
 }
 
 /**
+ * Số file + dung lượng (mỗi file một lần) theo từng tab Ảnh / Video / File / Tin thoại trong MỘT lượt quét, thay cho bốn lượt
+ * `storedMediaFiles` riêng. Cùng phép đếm với lưới file của từng tab (ảnh gif tính vào tab Ảnh).
+ */
+export function storedMediaKindTotals(db: DatabaseSync): Array<{ kind: Exclude<FileTab, "all">; files: number; bytes: number }> {
+  const rows = db
+    .prepare(
+      `SELECT tab, COALESCE(SUM(c), 0) AS n, COALESCE(SUM(sz), 0) AS b FROM (
+         SELECT CASE a.kind WHEN 'gif' THEN 'photo' ELSE a.kind END AS tab, COUNT(*) AS c, MAX(a.size_bytes) AS sz
+         FROM attachments a JOIN messages m ON m.msg_id = a.msg_id
+         WHERE a.status = 'done' AND a.local_path IS NOT NULL AND a.kind IN (${KIND_LIST})
+         GROUP BY tab, a.local_path)
+       GROUP BY tab`,
+    )
+    .all() as Array<{ tab: string; n: number; b: number }>;
+  const byTab = new Map(rows.map((r) => [r.tab, r]));
+  return (["photo", "video", "file", "voice"] as const).map((kind) => ({ kind, files: Number(byTab.get(kind)?.n ?? 0), bytes: Number(byTab.get(kind)?.b ?? 0) }));
+}
+
+/**
  * Ảnh, video, file, tin thoại đã tải của cả kho (không tính sticker): số tin có file + dung lượng mỗi file một lần. Cùng phép
  * đếm với thẻ "Ảnh, video, file theo hội thoại" của Quản lý dữ liệu - Tổng quan dùng để hai nơi luôn ra cùng một số.
  */

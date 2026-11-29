@@ -9,6 +9,8 @@ import { useLoadMoreWhenVisible } from "../../../shared/use-load-more-when-visib
 import { ErrorNote } from "../../../shared/ui-bits";
 import { downloadUrlOf, TAB_LABELS } from "./storage-display-rules";
 import { StorageFileTile } from "./storage-file-tile";
+import { clearStorageViewCache } from "./storage-view-cache";
+import { useActiveAccountId } from "../../../layout/dashboard-shell-context";
 import { applyRangeToggle, rangeToToggle } from "../../../shared/shift-range-selection";
 import { StorageFileViewer } from "./storage-file-viewer";
 import { useSettingsView } from "../settings-view-context";
@@ -20,6 +22,8 @@ import { useStoragePagedList } from "./use-storage-paged-list";
  * Video / File / Tin nhắn thoại, lớn nhất trước. Bấm vào ô để xem nhanh (lướt file trước / sau, chọn ngay trong cửa sổ xem), bấm vòng
  * tròn để chọn; chọn rồi Mở, Xem tin gốc, Lưu về máy, hoặc Xóa (xóa FILE, tin vẫn giữ).
  */
+const fileId = (f: StorageFile) => f.id;
+
 export function StorageFileGridSection() {
   const { view, go } = useSettingsView();
   const thread = view.thread;
@@ -35,12 +39,18 @@ export function StorageFileGridSection() {
     (offset: number) => api.storageFiles({ thread, tab, big: big ? "1" : undefined, sort, limit: 60, offset }),
     [thread, tab, big, sort],
   );
-  const list = useStoragePagedList<StorageFile, Awaited<ReturnType<typeof fetchPage>>>(fetchPage);
+  const accountId = useActiveAccountId();
+  const scroll = useRef<HTMLDivElement>(null);
+  const list = useStoragePagedList<StorageFile, Awaited<ReturnType<typeof fetchPage>>>(fetchPage, {
+    cacheKey: `${accountId}|files|${thread ?? ""}|${big ? "big" : ""}|${tab}|${sort}`,
+    idOf: fileId,
+    scrollRef: scroll,
+  });
   const removal = useRemoveStoredFiles(() => {
     setSelected(new Map());
+    clearStorageViewCache();
     list.reload();
   });
-  const scroll = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   useLoadMoreWhenVisible({ sentinel, root: scroll, enabled: list.hasMore && !list.error, busy: list.loading, onLoadMore: list.loadMore });
 
