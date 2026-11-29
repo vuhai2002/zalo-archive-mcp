@@ -69,6 +69,9 @@ export type StoredMediaFile = {
   sentAt: string;
   messageId: number;
   threadId: string;
+  /** Người gửi: tên gợi nhớ, tên Zalo hay tên hiện trong tin; `isSelf` = tin của chính mình */
+  senderName: string | null;
+  isSelf: boolean;
   durationMs: number | null;
   /** Số tin khác cũng dùng đúng file này trên ổ: xóa ở đây thì ổ chưa trống ra */
   sharedWith: number;
@@ -114,6 +117,8 @@ export function storedMediaFiles(
   const rows = db
     .prepare(
       `SELECT a.id, a.kind, a.file_name, a.size_bytes, a.mime, a.sha256, a.local_path, m.sent_at, m.id AS message_id, m.thread_id,
+         m.is_self, m.sender_name,
+         (SELECT COALESCE(c.alias, c.display_name) FROM contacts c WHERE c.user_id = m.sender_id) AS contact_name,
          CASE WHEN a.kind = 'video' AND json_valid(m.raw_json) THEN json_extract(m.raw_json, '$.content.params') END AS video_params
        ${where} ORDER BY ${order} LIMIT :limit OFFSET :offset`,
     )
@@ -135,6 +140,8 @@ export function storedMediaFiles(
         sentAt: String(r.sent_at),
         messageId: Number(r.message_id),
         threadId: String(r.thread_id),
+        senderName: (r.contact_name as string | null) ?? (r.sender_name as string | null) ?? null,
+        isSelf: Number(r.is_self) === 1,
         durationMs: r.video_params ? (videoInfoOf(r.video_params)?.durationMs ?? null) : null,
         sharedWith: Math.max(0, users - 1),
       };

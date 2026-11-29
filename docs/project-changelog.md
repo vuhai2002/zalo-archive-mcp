@@ -163,3 +163,11 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   Bấm người tìm ra là mở hội thoại để nhắn, kể cả khi chưa kết bạn. Chỉ đọc hay chưa kết nối Zalo thì không hỏi Zalo.
 - Danh thiếp có nút "Nhắn tin" như Zalo: mở hội thoại với người trên danh thiếp; chưa có trong kho thì thêm vào trước (đọc từ
   chính tin danh thiếp). Không có "Gọi điện" vì kho không gọi được.
+
+## 2026-11-29: Quản lý dữ liệu dễ xem hơn
+
+- Lưới file (Cài đặt > Quản lý dữ liệu): mỗi ô có thêm người gửi + ngày gửi; ảnh / video gửi dạng file (theo đuôi tên) cũng
+  hiện hình xem trước như ảnh / video Zalo, trình duyệt không giải được thì lùi về biểu tượng file.
+- Cửa sổ xem file: đầu cửa sổ ghi người gửi, hội thoại, dung lượng, ngày giờ; PDF và văn bản thuần xem ngay trong cửa sổ.
+  Chỉ file trong kho được nhúng vào khung, và chỉ trong chính dashboard; trang khác vẫn cấm nhúng.
+- "Xem tin gốc" mở tab mới, tab đang dùng giữ nguyên lưới file.

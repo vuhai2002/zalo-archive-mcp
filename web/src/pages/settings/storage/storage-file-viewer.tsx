@@ -7,7 +7,7 @@ import { formatDateTime } from "../../../shared/format-archive-time";
 import { formatFileSize } from "../../../shared/format-file-size";
 import { sameOriginUrl } from "../../../shared/same-origin-media-url";
 import { threadDisplayName } from "../../../shared/thread-kind-badge";
-import { downloadUrlOf, previewKind } from "./storage-display-rules";
+import { downloadUrlOf, previewKind, senderLabel } from "./storage-display-rules";
 import { StorageFilePreviewStage } from "./storage-file-preview-stage";
 
 const BAR_BTN = "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium hover:bg-white/15";
@@ -57,7 +57,10 @@ export function StorageFileViewer(props: {
   if (!file) return null;
   const url = sameOriginUrl(file.url) ?? file.url;
   const selected = props.isSelected(file);
-  const sub = [threadDisplayName(file.threadName), formatFileSize(file.sizeBytes), formatDateTime(file.sentAt, tz)].join(" · ");
+  // "Người gửi · hội thoại · dung lượng · ngày giờ"; tin 1-1 của người kia thì tên hội thoại trùng người gửi, bỏ bớt
+  const who = senderLabel(file);
+  const place = threadDisplayName(file.threadName);
+  const sub = [who, place === who ? null : place, formatFileSize(file.sizeBytes), formatDateTime(file.sentAt, tz)].filter(Boolean).join(" · ");
 
   return (
     <div className="fixed inset-0 z-[65] flex flex-col bg-[#0b0b0d]/[0.97] text-white" role="dialog" aria-modal="true" aria-label="Xem file">
@@ -103,7 +106,7 @@ export function StorageFileViewer(props: {
         <a href={downloadUrlOf(url)} download={file.fileName ?? true} className={BAR_BTN}>
           Lưu về máy
         </a>
-        {previewKind(file) === "file" && (
+        {["file", "pdf", "text"].includes(previewKind(file)) && (
           <a href={url} target="_blank" rel="noopener noreferrer" className={BAR_BTN}>
             Mở trong tab mới
           </a>

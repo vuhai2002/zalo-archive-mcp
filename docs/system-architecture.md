@@ -136,6 +136,9 @@ dùng cùng phép kiểm này). Luồng tải / xin link / lấy từ Zalo PC / 
 lượng và lưới file (tính dung lượng mỗi file một lần). `archive/archive-storage-summary.ts`: đo thư mục kho bất đồng bộ ở nền
 (không chặn daemon), nhớ trong `meta`. Route `/api/storage*` (`storage-management-routes.ts`);
 `/api/media/:id?download=1` cho Lưu về máy. Thư mục web là `pages/settings/storage/` (tên `data/` trùng luật `.gitignore`).
+Lưới file trả kèm người gửi (tên gợi nhớ / tên Zalo, `isSelf`); ô và cửa sổ xem chọn cách hiện theo đuôi tên (`previewKind`),
+nên ảnh / video / PDF gửi dạng file cũng xem được. Mọi trang gửi `X-Frame-Options: DENY`, riêng `/api/media/:id` gửi
+`SAMEORIGIN` + `frame-ancestors 'self'` (vẫn CSP `sandbox`) để cửa sổ xem nhúng trình xem PDF / văn bản của trình duyệt.
 
 Tìm người bằng số điện thoại ở ô Tìm kiếm: `POST /api/phone-search` (`dashboard/routes/find-user-routes.ts`) ->
 `phone-lookup/interactive-phone-search.ts`: số đã có trong `phone_lookups` trả ngay; chưa thì gọi `lookupPhone` của phiên đang

@@ -20,7 +20,7 @@ import { useStoragePagedList } from "./use-storage-paged-list";
  * tròn để chọn; chọn rồi Mở, Xem tin gốc, Lưu về máy, hoặc Xóa (xóa FILE, tin vẫn giữ).
  */
 export function StorageFileGridSection() {
-  const { view, go, openInMain } = useSettingsView();
+  const { view, go } = useSettingsView();
   const thread = view.thread;
   const big = view.big === true;
   // Tên hội thoại truyền từ danh sách (hiện ngay, trước khi lưới tải xong)
@@ -57,7 +57,9 @@ export function StorageFileGridSection() {
     const i = list.items.findIndex((x) => x.id === f.id);
     if (i >= 0) setViewing(i);
   };
-  const openOriginal = (f: StorageFile) => openInMain(`/threads/${encodeURIComponent(f.threadId)}?msg=${f.messageId}`);
+  // Xem tin gốc ở TAB MỚI: tab này giữ nguyên lưới file (đang chọn, đang cuộn tới đâu) để quay lại xem tiếp
+  const openOriginal = (f: StorageFile) =>
+    window.open(`/threads/${encodeURIComponent(f.threadId)}?msg=${f.messageId}`, "_blank", "noopener,noreferrer");
 
   return (
     <div className="mx-auto flex h-full max-w-4xl flex-col">

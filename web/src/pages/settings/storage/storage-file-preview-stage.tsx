@@ -8,7 +8,8 @@ import { previewKind } from "./storage-display-rules";
 
 /**
  * Phần giữa cửa sổ xem nhanh: ảnh hiện vừa khung, video / tin thoại / nhạc phát ngay, file Word (.docx) đọc ngay từng trang,
- * file khác (PDF, .doc cũ, nén...) hiện thẻ file - mở bằng nút "Mở trong tab mới" ở thanh dưới. Video trình duyệt không phát được thì cũng lùi về thẻ file.
+ * PDF / văn bản thuần nhúng trình xem của trình duyệt vào khung, file khác (.doc cũ, nén...) hiện thẻ file - mở bằng nút
+ * "Mở trong tab mới" ở thanh dưới. Video trình duyệt không phát được thì cũng lùi về thẻ file.
  * Gắn `key` theo file để đổi file là dựng lại (dừng video cũ, xóa cờ lỗi).
  */
 export function StorageFilePreviewStage({ file, onEscape }: { file: StorageFile; onEscape?: () => void }) {
@@ -24,6 +25,15 @@ export function StorageFilePreviewStage({ file, onEscape }: { file: StorageFile;
       <div className="h-full w-full max-w-[1000px] overflow-hidden rounded-lg">
         <DocxDocumentFrame url={url} onEscape={onEscape} />
       </div>
+    );
+  }
+  if (kind === "pdf" || kind === "text") {
+    return (
+      <iframe
+        src={url}
+        title={file.fileName ?? "File"}
+        className={`h-full w-full max-w-[1000px] rounded-lg ${kind === "text" ? "bg-white" : "bg-[#525659]"}`}
+      />
     );
   }
   if (kind === "audio") {

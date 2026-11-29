@@ -79,7 +79,8 @@ export function createDashboardApp(
   app.use("*", hostGuard(opts.allowedHosts));
   app.use("*", async (c, next) => {
     await next();
-    c.header("x-frame-options", "DENY");
+    // Mọi trang không cho nhúng vào khung; riêng file trong kho tự đặt SAMEORIGIN (xem PDF ngay trong cửa sổ xem của dashboard)
+    if (!c.res.headers.has("x-frame-options")) c.header("x-frame-options", "DENY");
     c.header("referrer-policy", "no-referrer");
   });
 

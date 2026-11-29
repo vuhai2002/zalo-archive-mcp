@@ -137,6 +137,10 @@ describe("dashboard API", () => {
     assert.equal(res.status, 200);
     assert.equal(await res.text(), "anh");
     assert.match(res.headers.get("content-security-policy") ?? "", /sandbox/);
+    // Chỉ file trong kho cho chính dashboard nhúng vào khung (xem PDF trong cửa sổ xem file); trang khác vẫn cấm nhúng
+    assert.equal(res.headers.get("x-frame-options"), "SAMEORIGIN");
+    assert.match(res.headers.get("content-security-policy") ?? "", /frame-ancestors 'self'/);
+    assert.equal((await s.call("/api/threads", { cookie })).headers.get("x-frame-options"), "DENY");
     // Range cho trình phát video tua được
     const part = await s.call("/api/media/1", { cookie, headers: { range: "bytes=1-" } });
     assert.equal(part.status, 206);

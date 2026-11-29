@@ -58,6 +58,9 @@ export type StorageFile = {
   messageId: number;
   threadId: string;
   threadName: string | null;
+  /** Người gửi (tên gợi nhớ / tên Zalo); `isSelf` = tin của mình (hiện "Bạn") */
+  senderName: string | null;
+  isSelf: boolean;
   durationMs: number | null;
   /** Số tin khác dùng đúng file này: xóa ở đây thì ổ chưa trống ra cho tới khi xóa cả các tin kia */
   sharedWith: number;

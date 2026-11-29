@@ -25,7 +25,8 @@ export function parseByteRange(header: string | undefined, size: number): [numbe
 /**
  * GET /media/:id - file đính kèm đã tải về kho. Hỗ trợ Range (trình phát video
  * cần để tua). File do người lạ gửi: CSP sandbox + nosniff để không chạy được
- * script nếu là HTML/SVG; đường dẫn kiểm không thoát khỏi thư mục media.
+ * script nếu là HTML/SVG; đường dẫn kiểm không thoát khỏi thư mục media. Chỉ chính
+ * dashboard được nhúng file vào khung (xem PDF trong cửa sổ xem file).
  */
 export function mediaFileRoute(ctx: DashboardContext): Hono {
   const app = new Hono();
@@ -46,7 +47,9 @@ export function mediaFileRoute(ctx: DashboardContext): Hono {
       // ?download=1: nút Lưu về máy - trình duyệt tải file về với tên gốc thay vì mở
       "content-disposition": `${c.req.query("download") === "1" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(fileName)}`,
       "x-content-type-options": "nosniff",
-      "content-security-policy": "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+      "content-security-policy": "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'; sandbox",
+      // Cửa sổ xem file của chính dashboard nhúng PDF / văn bản vào khung; trang khác vẫn không nhúng được
+      "x-frame-options": "SAMEORIGIN",
       "cache-control": "private, max-age=86400",
       "accept-ranges": "bytes",
     };

@@ -33,15 +33,17 @@ export const TAB_LABELS: Array<[StorageTab, string]> = [
   ["voice", "Tin nhắn thoại"],
 ];
 
-export type PreviewKind = "image" | "video" | "audio" | "docx" | "file";
+export type PreviewKind = "image" | "video" | "audio" | "docx" | "pdf" | "text" | "file";
 
-// Những đuôi trình duyệt tự xem / phát được, cộng file Word .docx (kho tự đọc: docx-document-frame.tsx); còn lại (heic,
-// avi, mkv, amr, pdf, .doc cũ...) hiện thẻ file + Mở trong tab mới
+// Những đuôi trình duyệt tự xem / phát được (PDF, văn bản thuần: nhúng vào khung), cộng file Word .docx (kho tự đọc:
+// docx-document-frame.tsx); còn lại (heic, avi, mkv, amr, .doc cũ...) hiện thẻ file + Mở trong tab mới
 const PREVIEW_EXTS: Array<[PreviewKind, string[]]> = [
   ["image", ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"]],
   ["video", ["mp4", "m4v", "webm", "mov"]],
   ["audio", ["mp3", "m4a", "wav", "aac", "ogg", "flac"]],
   ["docx", ["docx"]],
+  ["pdf", ["pdf"]],
+  ["text", ["txt"]],
 ];
 
 /** Cửa sổ xem nhanh hiện file theo kiểu nào: ảnh / video / tin thoại theo loại Zalo; file gửi dạng "file" thì theo đuôi tên */
@@ -51,6 +53,11 @@ export function previewKind(f: { kind: StorageFile["kind"]; fileName: string | n
   if (f.kind === "voice") return "audio";
   const ext = /\.([a-z0-9]{1,5})$/i.exec(f.fileName?.trim() ?? "")?.[1]?.toLowerCase();
   return PREVIEW_EXTS.find(([, exts]) => ext && exts.includes(ext))?.[0] ?? "file";
+}
+
+/** Ai gửi file: "Bạn" với tin của mình, tên người gửi, không biết tên thì "Người gửi" */
+export function senderLabel(f: { isSelf: boolean; senderName: string | null }): string {
+  return f.isSelf ? "Bạn" : f.senderName?.trim() || "Người gửi";
 }
 
 /** "04:09" / "1:02:03" từ số mili giây (thời lượng video như Zalo) */

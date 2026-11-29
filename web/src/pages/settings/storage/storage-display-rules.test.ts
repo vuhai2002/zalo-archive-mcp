@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { archiveTotalBytes, downloadUrlOf, driveBarParts, driveLabel, formatDuration, journalRangeText, previewKind } from "./storage-display-rules";
+import { archiveTotalBytes, downloadUrlOf, driveBarParts, driveLabel, formatDuration, journalRangeText, previewKind, senderLabel } from "./storage-display-rules";
 
 const GB = 1024 ** 3;
 const disk = {
@@ -40,7 +40,8 @@ describe("hiển thị dung lượng kho", () => {
     assert.equal(previewKind({ kind: "file", fileName: "zz-mau-07.MP4" }), "video");
     assert.equal(previewKind({ kind: "file", fileName: "Nhạc nền buổi họp_03.mp3" }), "audio");
     assert.equal(previewKind({ kind: "file", fileName: "anh.jpeg" }), "image");
-    assert.equal(previewKind({ kind: "file", fileName: "zz-bao-cao-09.pdf" }), "file");
+    assert.equal(previewKind({ kind: "file", fileName: "zz-bao-cao-09.pdf" }), "pdf");
+    assert.equal(previewKind({ kind: "file", fileName: "ghi-chu-mau.TXT" }), "text");
     assert.equal(previewKind({ kind: "file", fileName: "Biên bản mẫu.DOCX" }), "docx");
     assert.equal(previewKind({ kind: "file", fileName: "ban-cu.doc" }), "file");
     assert.equal(previewKind({ kind: "file", fileName: "IMG_1.HEIC" }), "file");
@@ -54,5 +55,13 @@ describe("nhật ký tin thô", () => {
     assert.equal(journalRangeText({ count: 1, first: "2026-11-11", last: "2026-11-11" }), "1 ngày (11/11)");
     assert.equal(journalRangeText({ count: 40, first: "2026-12-20", last: "2027-01-28" }), "40 ngày (20/12/2026 - 28/01/2027)");
     assert.equal(journalRangeText(undefined), "Mỗi ngày một file");
+  });
+});
+
+describe("người gửi trên ô file", () => {
+  it("tin của mình là Bạn; không biết tên thì Người gửi", () => {
+    assert.equal(senderLabel({ isSelf: true, senderName: "Lan" }), "Bạn");
+    assert.equal(senderLabel({ isSelf: false, senderName: " Minh " }), "Minh");
+    assert.equal(senderLabel({ isSelf: false, senderName: null }), "Người gửi");
   });
 });
