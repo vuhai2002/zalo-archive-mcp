@@ -171,3 +171,5 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
 - Cửa sổ xem file: đầu cửa sổ ghi người gửi, hội thoại, dung lượng, ngày giờ; PDF và văn bản thuần xem ngay trong cửa sổ.
   Chỉ file trong kho được nhúng vào khung, và chỉ trong chính dashboard; trang khác vẫn cấm nhúng.
 - "Xem tin gốc" mở tab mới, tab đang dùng giữ nguyên lưới file.
+- Giữ Shift bấm để chọn cả khoảng như File Explorer, ở lưới file và danh sách hội thoại của Quản lý dữ liệu: bấm mục đầu, giữ
+  Shift bấm mục cuối là chọn hết ở giữa; Shift bấm vào mục đang chọn thì bỏ chọn cả khoảng.

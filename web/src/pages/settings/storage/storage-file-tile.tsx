@@ -26,8 +26,9 @@ export function StorageFileTile({
   selected?: boolean;
   /** Ô nhỏ ở dải xem trước (không chọn, không mở được) */
   compact?: boolean;
-  onToggle?: () => void;
-  onOpen?: () => void;
+  /** `shift`: đang giữ Shift (chọn cả khoảng) */
+  onToggle?: (shift: boolean) => void;
+  onOpen?: (shift: boolean) => void;
 }) {
   const tz = useArchiveTimeZone();
   const url = sameOriginUrl(f.url);
@@ -82,7 +83,9 @@ export function StorageFileTile({
       {onOpen && (
         <button
           type="button"
-          onClick={onOpen}
+          onClick={(e) => onOpen(e.shiftKey)}
+          // Shift + bấm không bôi đen chữ trên trang
+          onMouseDown={(e) => e.shiftKey && e.preventDefault()}
           aria-label={`Xem ${f.fileName ?? "file"}`}
           className="absolute inset-0 z-[1] cursor-zoom-in hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-zalo-500"
         />
@@ -94,7 +97,9 @@ export function StorageFileTile({
           role="checkbox"
           aria-checked={selected}
           aria-label={selected ? "Bỏ chọn file" : "Chọn file"}
-          onClick={onToggle}
+          onClick={(e) => onToggle(e.shiftKey)}
+          onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+          title="Chọn - giữ Shift để chọn cả khoảng"
           className="absolute right-0 top-0 z-[2] p-1.5"
         >
           <span
