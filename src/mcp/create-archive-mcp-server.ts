@@ -49,7 +49,9 @@ export function createArchiveMcpServer(
         "Đọc tin của một hội thoại theo thời gian (mặc định trang mới nhất, 50 tin). Mỗi tin có số #N (dùng cho reply_to, " +
         "react_to_message, around_id). Dùng MỘT trong: before_id (tin cũ hơn), after_id (tin mới hơn), around_id (đoạn quanh một " +
         "tin, vd tin vừa tìm ra). Cuối kết quả ghi hội thoại có tổng bao nhiêu tin và còn bao nhiêu tin cũ / mới hơn: cần đủ thì " +
-        "đọc tiếp tới khi hết, đừng kết luận chỉ từ trang đầu. Lọc tin theo người gửi / từ khóa thì dùng search_messages.",
+        "đọc tiếp tới khi hết, đừng kết luận chỉ từ trang đầu. Lọc tin theo người gửi / từ khóa thì dùng search_messages. " +
+        "Tin có định dạng hiện bằng đúng cú pháp lệnh gửi hiểu (<b>, <red>, <big>..., dòng '- ' / '1. ', dấu \\ trước ký tự " +
+        "thường): chép nguyên vào send_message là giữ định dạng. Gửi lại nguyên tin thì dùng forward_message.",
       inputSchema: {
         thread_id: z.string().min(1).max(64),
         before_id: z.number().int().positive().optional(),

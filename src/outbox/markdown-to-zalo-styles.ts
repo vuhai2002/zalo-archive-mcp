@@ -5,15 +5,20 @@ import type { OutboxTextStyle } from "../storage/outbox-item-mapping.js";
  * Claude quen viết markdown, Zalo có thanh định dạng riêng, nên kho đổi:
  * - `**đậm**`, `*nghiêng*` hoặc `_nghiêng_`, `~~gạch ngang~~`;
  * - thẻ ngắn cho thứ markdown không có: `<u>gạch chân</u>`, màu `<red>` `<orange>` `<yellow>` `<green>` (4 màu của Zalo),
- *   cỡ `<small>` (Nhỏ) `<big>` (Lớn) `<huge>` (Rất lớn);
+ *   cỡ `<small>` (Nhỏ) `<big>` (Lớn) `<huge>` (Rất lớn); thẻ `<b>` `<i>` `<s>` cũng là đậm / nghiêng / gạch ngang (read_thread
+ *   hiện tin có định dạng bằng các thẻ này - thẻ không vướng luật "dấu đứng đúng chỗ" như `**`, nên chép lại là ra đúng y);
  * - dòng bắt đầu bằng `- ` / `* ` / `+ ` / `• ` là gạch đầu dòng, `1. ` / `1) ` là đánh số; thụt khoảng trắng trước dấu đó
  *   sâu hơn dòng danh sách trên thì thành bậc con (tối đa 5 bậc).
  * Dấu chỉ có tác dụng khi đứng đúng chỗ (như markdown): `2*3*4`, `ten_bien_x` giữ nguyên; dấu thiếu cặp giữ nguyên là chữ;
- * `\*` để viết dấu sao thật. Chữ không có dấu nào thì ra y như cũ, không định dạng. Module thuần.
+ * `\*` để viết dấu sao thật; `\-` / `\•` / `1\.` ở đầu dòng để dòng đó KHÔNG thành danh sách. Chữ không có dấu nào thì ra y
+ * như cũ, không định dạng. Module thuần.
  */
 export type ZaloFormatted = { text: string; styles: OutboxTextStyle[] };
 
 const TAG_CODES: Record<string, string> = {
+  b: "b",
+  i: "i",
+  s: "s",
   u: "u",
   red: "c_db342e",
   orange: "c_f27806",
@@ -24,10 +29,11 @@ const TAG_CODES: Record<string, string> = {
   huge: "f_20",
 };
 const DELIM_CODES: Record<string, string> = { "**": "b", "~~": "s", "*": "i", _: "i" };
-const TAG_RE = /^<(\/?)(u|red|orange|yellow|green|small|big|huge)>/i;
-const LIST_RE = /^( *)(?:([-*+•])|(\d{1,3})[.)])[ \t]+(?=\S)/;
+export const FORMAT_TAG_RE = /^<(\/?)(b|i|s|u|red|orange|yellow|green|small|big|huge)>/i;
+export const LIST_LINE_RE = /^( *)(?:([-*+•])|(\d{1,3})[.)])[ \t]+(?=\S)/;
 const MAX_INDENT = 5;
-const ESCAPABLE = new Set(["*", "_", "~", "<", "\\"]);
+/** Ký tự viết được sau dấu `\` để thành chữ thường (dấu định dạng, mở thẻ, dấu danh sách) */
+export const ESCAPABLE = new Set(["*", "_", "~", "<", "\\", "-", "+", "•", ".", ")"]);
 const BOUNDARY = /[\s\p{P}\p{S}]/u;
 
 type Tok = { ch: string } | { key: string; code: string; raw: string; open: boolean; close: boolean };
@@ -43,7 +49,7 @@ function parseInline(line: string): { text: string; ranges: Range[] } {
       i += 2;
       continue;
     }
-    const tag = TAG_RE.exec(line.slice(i));
+    const tag = FORMAT_TAG_RE.exec(line.slice(i));
     if (tag) {
       const name = tag[2]!.toLowerCase();
       toks.push({ key: `<${name}>`, code: TAG_CODES[name]!, raw: tag[0], open: !tag[1], close: !!tag[1] });
@@ -128,7 +134,7 @@ export function markdownToZaloStyles(input: string): ZaloFormatted {
   // Bậc danh sách theo độ thụt so với các dòng danh sách phía trên (2, 3 hay 4 khoảng trắng đều được)
   let levels: number[] = [];
   for (const raw of input.replace(/\r\n?/g, "\n").split("\n")) {
-    const m = LIST_RE.exec(raw);
+    const m = LIST_LINE_RE.exec(raw);
     let content = raw;
     let list: "lst_1" | "lst_2" | null = null;
     let level = 0;

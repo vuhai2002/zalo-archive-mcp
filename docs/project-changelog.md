@@ -177,3 +177,17 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   ngay, hỏi máy chủ ở nền rồi chỉ cập nhật khi có đổi. Máy chủ đếm file theo loại trong một lượt thay vì bốn, và nhớ kết quả
   các phép đếm nặng tới khi kho có file mới tải xong / bị xóa. Hình xem trước video ở lưới chỉ tải khi ô hiện trên màn hình
   và dừng tải khi rời màn, không còn chiếm hết kết nối của trình duyệt.
+
+## 2026-12-05: chuyển tiếp giữ nguyên định dạng
+
+- Lệnh MCP mới `forward_message`: chuyển tiếp nguyên tin trong kho như nút Chia sẻ của Zalo, tới tối đa 100 hội thoại (bạn
+  bè, nhóm, người chưa kết bạn). Kho lấy thẳng chữ, định dạng (đậm, màu, cỡ chữ, danh sách) và ảnh / video / file của tin gốc,
+  Claude không phải chép lại. Chọn nhiều tin thì mỗi nơi nhận: ảnh / file trước (chùm ảnh), rồi chữ theo thời gian (chú thích
+  ảnh trùng tin chữ chỉ gửi một lần, lấy bản có định dạng), rồi lời nhắn nếu có.
+- Nút Chia sẻ của dashboard giữ định dạng: tin chữ có định dạng đi bằng tin thường kèm định dạng gốc (API chuyển tiếp của
+  Zalo chỉ mang chữ trơn); tin không định dạng vẫn đi bằng API chuyển tiếp.
+- `read_thread` / `search_messages` hiện định dạng của tin bằng đúng cú pháp lệnh gửi hiểu (`<b>`, `<red>`, `<big>`..., dòng
+  `- ` / `1. `, dấu `\` trước ký tự thường dễ bị hiểu nhầm). Chép nguyên vào `send_message` là ra đúng định dạng; mỗi lần hiện
+  đều tự kiểm đổi ngược phải ra đúng chữ gốc, không khớp thì hiện như cũ.
+- Lệnh gửi hiểu thêm thẻ `<b>` `<i>` `<s>` (đậm, nghiêng, gạch ngang không vướng luật dấu đứng đúng chỗ) và `\-`, `\•`,
+  `1\.` ở đầu dòng để dòng đó không thành danh sách.

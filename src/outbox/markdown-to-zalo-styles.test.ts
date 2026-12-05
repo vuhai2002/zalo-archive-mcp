@@ -52,9 +52,24 @@ describe("chữ kiểu markdown của Claude -> định dạng Zalo", () => {
   });
 
   it("giữ nguyên chữ khi dấu không đúng chỗ: phép nhân, tên có gạch dưới, dấu thiếu cặp, dấu thoát, số năm, thẻ lạ", () => {
-    for (const s of ["2*3*4 = 24", "ten_bien_x", "5 * 3", "**dấu lẻ", "a ~~ b", "<b>x</b>", "2026. Mốc thử", "-sát chữ"]) {
+    for (const s of ["2*3*4 = 24", "ten_bien_x", "5 * 3", "**dấu lẻ", "a ~~ b", "<p>x</p>", "2026. Mốc thử", "-sát chữ"]) {
       assert.deepEqual(markdownToZaloStyles(s), { text: s, styles: [] }, s);
     }
     assert.deepEqual(markdownToZaloStyles("\\*không nghiêng\\*"), { text: "*không nghiêng*", styles: [] });
+  });
+
+  it("thẻ <b> <i> <s> như **, *, ~~ nhưng không cần đứng đúng chỗ (khoảng trắng trong thẻ vẫn định dạng)", () => {
+    assert.deepEqual(markdownToZaloStyles("<b>Hẹn họp: </b>lúc<i> 9h</i> <s>bỏ</s>"), {
+      text: "Hẹn họp: lúc 9h bỏ",
+      styles: [
+        { start: 0, len: 9, st: "b" },
+        { start: 12, len: 3, st: "i" },
+        { start: 16, len: 2, st: "s" },
+      ],
+    });
+  });
+
+  it("dấu thoát ở đầu dòng giữ dòng đó là chữ thường, không thành danh sách", () => {
+    assert.deepEqual(markdownToZaloStyles("\\- gạch\n\\• chấm\n2\\. số\n\\+ cộng"), { text: "- gạch\n• chấm\n2. số\n+ cộng", styles: [] });
   });
 });

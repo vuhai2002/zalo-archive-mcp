@@ -19,7 +19,7 @@ export function messageForwardRoute(ctx: DashboardContext): Hono {
     if (body.note !== undefined && typeof body.note !== "string") return c.json({ error: "note phải là chữ" }, 400);
     const r = enqueueForward(
       { db: ctx.db, env: ctx.env, readOnly: ctx.readOnly() },
-      { messageId, threadIds: body.threadIds, note: body.note, createdBy: "dashboard" },
+      { messageIds: [messageId], threadIds: body.threadIds, note: body.note, createdBy: "dashboard" },
     );
     if (!r.ok) return c.json({ error: r.error }, 400);
     return c.json({ ids: r.ids, batchId: r.batchId! } satisfies ForwardResult);

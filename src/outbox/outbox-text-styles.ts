@@ -23,7 +23,10 @@ const CODES = new Set<string>([
   "lst_2",
   ...[1, 2, 3, 4, 5].map((n) => `ind_${n}0`),
 ]);
-const MAX_STYLES = 1000;
+export const MAX_STYLES = 1000;
+
+/** Mã định dạng hàng đợi gửi được (đúng bộ trên thanh định dạng của Zalo) */
+export const isOutboxStyleCode = (code: string): boolean => CODES.has(code);
 
 /**
  * Kiểm định dạng theo chữ GỐC (chưa cắt khoảng trắng) rồi dời về chữ đã cắt hai đầu - chữ lưu vào hàng đợi là chữ đã cắt.

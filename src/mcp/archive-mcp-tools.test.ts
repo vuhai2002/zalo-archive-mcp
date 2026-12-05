@@ -42,6 +42,7 @@ describe("MCP server kho", () => {
     assert.deepEqual(names, [
       "cancel_outbox",
       "draft_message",
+      "forward_message",
       "get_attachment",
       "list_group_members",
       "list_outbox",

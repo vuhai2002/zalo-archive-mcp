@@ -102,8 +102,9 @@ Cách làm đúng:
 - **Không tool chuyển tiền / thanh toán / VietQR** (`zalo-agent-cli` có sẵn - không harvest).
 - **Tra số + gửi người chưa kết bạn** (người dùng chốt 2026-11-14, bỏ luật cũ "không tra số, không gửi kiểu chiến dịch,
   lô chỉ bạn bè"): MCP `lookup_phones` xếp số, daemon tra như gõ số vào ô Tìm kiếm của Zalo (trần ngày, nhịp, khung giờ lô,
-  tạm dừng khi Zalo trả mã lạ); `send_batch` gửi TỪNG tin, nội dung riêng từng người, tới cả người chưa kết bạn. Nút Chia
-  sẻ (chuyển tiếp) chỉ có trên DASHBOARD, như Zalo, tối đa 100 hội thoại mỗi lần, cả nhóm; không mở cho MCP.
+  tạm dừng khi Zalo trả mã lạ); `send_batch` gửi TỪNG tin, nội dung riêng từng người, tới cả người chưa kết bạn. Chuyển
+  tiếp (Chia sẻ): nút trên dashboard và lệnh MCP `forward_message` (người dùng chốt 2026-12-05, bỏ luật cũ "không mở cho
+  MCP"), như Zalo, tối đa 100 hội thoại mỗi lần, cả nhóm; giữ nguyên chữ + định dạng + ảnh / file của tin gốc lấy từ kho.
 - **Xóa tin:** "Xóa khỏi kho" trên dashboard xóa hẳn tin + file không ai dùng, ghi nhớ mã tin để đồng bộ sau không
   lấy lại (người dùng chốt 2026-11-09). Xóa trên Zalo (điện thoại / PC) thì kho GIỮ, trừ My Documents (xóa theo).
   Không mở lệnh xóa cho MCP.

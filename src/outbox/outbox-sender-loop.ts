@@ -148,10 +148,13 @@ export class OutboxSender {
   private async sendClaimed(item: OutboxItem): Promise<void> {
     const { db, log } = this.d;
     try {
+      // Chuyển tiếp chữ trơn: API chuyển tiếp của Zalo. Chữ có định dạng: gửi như tin thường kèm định dạng gốc, vì API chuyển
+      // tiếp chỉ mang chữ trơn
+      const plainForward = item.forwardOf !== null && item.styles.length === 0;
       const result =
         item.files.length > 0
           ? await this.sendFiles(item)
-          : item.forwardOf !== null
+          : plainForward
             ? await this.d.forwardText(item.threadId, item.threadType, item.text)
             : await this.d.sendText(item.threadId, item.threadType, item.text, item.mentions, item.replyTo, item.styles);
       if (!result.msgId) throw new Error("Zalo không trả msgId - không rõ tin đã tới chưa");

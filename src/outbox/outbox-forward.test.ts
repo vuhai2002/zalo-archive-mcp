@@ -35,7 +35,7 @@ function setup() {
 }
 
 const fwd = (s: ReturnType<typeof setup>, msgId: string, threadIds: string[], note?: string) =>
-  enqueueForward(s.ctx, { messageId: s.idOf(msgId), threadIds, note, createdBy: "dashboard" });
+  enqueueForward(s.ctx, { messageIds: [s.idOf(msgId)], threadIds, note, createdBy: "dashboard" });
 
 describe("chuyển tiếp (Chia sẻ) một tin tới nhiều hội thoại", () => {
   it("mỗi nơi một mục hàng đợi cùng mã nhóm, lời nhắn đi ngay sau tin chuyển tiếp; bạn bè, nhóm, người lạ đều được", () => {
@@ -77,7 +77,7 @@ describe("chuyển tiếp (Chia sẻ) một tin tới nhiều hội thoại", ()
     assert.match(err(fwd(s, "1", many)), /tối đa 100/);
     assert.match(err(fwd(s, "1", ["u-lan", "u-khong-co"])), /Không thấy hội thoại thread_id=u-khong-co/);
     assert.match(err(fwd(s, "1", [])), /Chưa chọn/);
-    const ro = enqueueForward({ ...s.ctx, readOnly: true }, { messageId: s.idOf("1"), threadIds: ["u-lan"], createdBy: "dashboard" });
+    const ro = enqueueForward({ ...s.ctx, readOnly: true }, { messageIds: [s.idOf("1")], threadIds: ["u-lan"], createdBy: "dashboard" });
     assert.match(err(ro), /Chỉ đọc/);
     assert.equal(listOutbox(s.db, { limit: 5 }).length, 0);
   });

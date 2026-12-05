@@ -175,7 +175,15 @@ Thao tác trên một tin ở dashboard (rê chuột: Trả lời, Chia sẻ, Th
   (bạn bè lẫn nhóm), mỗi nơi một mục hàng đợi chế độ tin lẻ có `forward_of_message_id` (migration 28), cùng `batch_id`;
   lời nhắn kèm là tin chữ thường ngay sau. Daemon gửi từng nơi bằng `api.forwardMessage({ message }, [threadId])` (mỗi lần
   MỘT nơi để biết mã tin / lỗi của từng nơi: zca-js gửi chung một clientId cho mọi nơi nên kết quả gộp không tách được),
-  không báo "đang soạn"; lỗi trong `fail` -> đánh hỏng + bật kill switch. Chỉ tin chữ và link (zca-js chỉ chuyển tiếp chữ).
+  không báo "đang soạn"; lỗi trong `fail` -> đánh hỏng + bật kill switch. Dashboard chỉ chuyển tiếp tin chữ và link.
+  Nội dung lấy nguyên từ kho (`outbox/forward-source-content.ts`): chữ gốc + định dạng gốc trong `content.params` (giữ mã Zalo
+  hiểu, cả màu ngoài 4 màu của thanh định dạng; bỏ mã lạ, đoạn rỗng). zca-js `forwardMessage` chỉ mang chữ trơn, nên mục có
+  định dạng đi bằng `sendMessage` kèm `styles`; mục chữ trơn vẫn đi bằng API chuyển tiếp.
+- **Chuyển tiếp từ MCP** (`forward_message`, `mcp/forward-message-tool.ts`, người dùng chốt 05/12/2026): cùng
+  `enqueueForward`, nhận tới 20 tin và có thư mục media nên chuyển tiếp được cả ảnh / video / file đã tải về kho (đọc lại file
+  như `send_file` với số đính kèm, giữ dạng gốc: file gửi dạng file vẫn là thẻ file). Mỗi nơi nhận: mục ảnh / file (tối đa 10
+  file một mục, ảnh thành chùm), rồi từng đoạn chữ theo thời gian (bỏ đoạn trùng y, giữ bản có định dạng), rồi lời nhắn
+  (markdown như send_message). Kiểm daemon sẵn sàng và kill switch trước khi xếp, không chờ gửi xong.
 - **Thả cảm xúc**: nút Thích ở góc bong bóng (rê vào hiện 6 cảm xúc nhanh) -> `POST /api/messages/:id/react`, hoặc lệnh MCP
   `react_to_message` (cùng luật trong `outbox/request-message-reaction.ts`, MCP kiểm daemon sẵn sàng trước) -> ghi
   `reaction_requests` (migration 29) rồi chờ tối đa 8 giây; `outbox/reaction-sender-loop.ts` trong daemon (nửa giây một
@@ -233,7 +241,12 @@ lồng) cộng vài thẻ ngắn cho thứ markdown không có (`<u>`, `<red>` `
 `outbox/markdown-to-zalo-styles.ts` đổi thành chữ trơn + mã Zalo trước khi xếp hàng (dùng cho send_message, schedule_message,
 draft_message, chữ của send_file và từng tin của send_batch). Dấu chỉ có tác dụng khi đứng đúng chỗ như markdown (`2*3*4`,
 `ten_bien` giữ nguyên), dấu thiếu cặp giữ là chữ. `send_file` có `as_file` để gửi ảnh / video thành thẻ file. Khi đọc,
-`read_thread` / `search_messages` thêm lại "- " / "1. " và thụt lề cho tin có danh sách (`mcp/format-rich-text-for-model.ts`).
+`read_thread` / `search_messages` hiện định dạng bằng đúng cú pháp đó (`mcp/zalo-styles-to-markup.ts`): thẻ cho cả đậm /
+nghiêng / gạch ngang (`<b>` `<i>` `<s>`, vì đoạn đậm của Zalo hay dính khoảng trắng mà `**` thì không chịu), dòng "- " / "1. "
+cho danh sách, dấu `\` trước ký tự dễ bị hiểu nhầm (`*`, `_`, `~~`, thẻ, dòng thường trông như danh sách: `\-`, `\•`,
+`1\.`). Mỗi tin tự kiểm: đổi ngược bằng `markdown-to-zalo-styles.ts` phải ra đúng chữ gốc và đúng định dạng thể hiện được;
+thoát dấu ít trước, không khớp thì thoát mọi dấu, vẫn không khớp thì về cách cũ chỉ thêm dấu danh sách
+(`mcp/format-rich-text-for-model.ts`). Không thể hiện: màu ngoài 4 màu, thụt lề của dòng không phải danh sách, chỗ nhắc tên.
 
 `search_messages` (`mcp/search-messages-tool.ts`) đếm tổng số tin khớp (`countMessages`) và phân trang bằng `offset`; lọc người
 gửi bằng `sender_id`, `sender_name` (`storage/message-sender-lookup.ts`: so không dấu với tên gợi nhớ / tên Zalo / tên trong
