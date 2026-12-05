@@ -1,5 +1,5 @@
 import type { OutboxTextStyle } from "../storage/outbox-item-mapping.js";
-import { markdownToZaloStyles } from "../outbox/markdown-to-zalo-styles.js";
+import { formatOutgoingText } from "../outbox/outgoing-text-format.js";
 import { checkOutboxStyles } from "../outbox/outbox-text-styles.js";
 
 /**
@@ -189,7 +189,7 @@ export function chatPreviewOf(text: string, styles: OutboxTextStyle[]): string {
 
 /** Chữ Claude viết cho lệnh gửi (cú pháp markdown / thẻ của kho) -> bản xem trước, đúng như tin sẽ ra sau khi kho đổi định dạng */
 export function chatPreviewOfMarkup(input: string): string {
-  const f = markdownToZaloStyles(input);
+  const f = formatOutgoingText(input);
   // Hàng đợi cắt khoảng trắng hai đầu rồi dời định dạng theo: xem trước cũng vậy
   const checked = checkOutboxStyles(f.styles, f.text);
   return chatPreviewOf(f.text.trim(), "styles" in checked ? checked.styles : []);

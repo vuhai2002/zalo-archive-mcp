@@ -201,3 +201,5 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
 - MCP có lời dặn chung (server instructions) mà ứng dụng Claude đọc mỗi khi nối vào kho: đưa tin cho người dùng duyệt thì dán
   bản xem trước, sửa thì dán lại, duyệt mới gửi; kèm cách trình bày tin thông báo / thư mời cho dễ đọc. Claude ở phiên, máy nào
   cài kho cũng làm như vậy mà không phải cấu hình thêm.
+- Tin Claude soạn không còn thưa ở quanh danh sách: Zalo tự chừa khoảng trống trên dưới mỗi danh sách, nên kho bỏ dòng trống
+  nằm sát danh sách trước khi gửi (và trong bản xem trước). Tin tự gõ trên dashboard giữ nguyên.

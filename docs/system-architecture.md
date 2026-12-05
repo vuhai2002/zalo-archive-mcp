@@ -255,6 +255,9 @@ viết đi qua đúng bộ đổi của lệnh gửi rồi thành markdown mà k
 (dấu không đứng sát khoảng trắng), dòng toàn chữ lớn thành `###`, danh sách, ngắt dòng cứng; ký tự markdown / LaTeX trong chữ
 được thoát. `draft_message` trả kèm bản này. Lời dặn chung (`mcp/mcp-server-instructions.ts`, trường `instructions` lúc bắt
 tay, dưới 2000 ký tự) bảo mọi Claude dán bản xem trước khi đưa tin cho người dùng duyệt, kèm cách trình bày tin thông báo.
+Chữ Claude soạn cho mọi lệnh gửi (và bản xem trước) đi qua `outbox/outgoing-text-format.ts`: bỏ dòng trống nằm sát dòng danh
+sách rồi mới đổi định dạng, vì Zalo tự chừa khoảng 15px trên dưới mỗi danh sách (dòng trống cộng thêm làm tin thưa gần gấp
+đôi). Phép kiểm của `read_thread` và tin tự gõ trên dashboard vẫn đi thẳng `markdown-to-zalo-styles.ts`.
 
 `search_messages` (`mcp/search-messages-tool.ts`) đếm tổng số tin khớp (`countMessages`) và phân trang bằng `offset`; lọc người
 gửi bằng `sender_id`, `sender_name` (`storage/message-sender-lookup.ts`: so không dấu với tên gợi nhớ / tên Zalo / tên trong
