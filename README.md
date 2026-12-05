@@ -217,10 +217,16 @@ Lưu ý:
 | Gửi | `lookup_phones` | tra danh sách số điện thoại trên Zalo (như ô Tìm kiếm) để nhắn người chưa kết bạn: kho tra dần theo nhịp, tối đa 100 số/ngày; gọi lại để xem ai có Zalo (tên Zalo + `thread_id`), ai không có; `recheck` tra lại, `cancel` bỏ số đang chờ |
 | Gửi | `forward_message` | chuyển tiếp nguyên tin trong kho như nút Chia sẻ của Zalo, tới tối đa 100 hội thoại (cả nhóm): giữ đúng chữ, định dạng, ảnh / video / file của tin gốc; chọn nhiều tin (vd ảnh + tin chữ thư mời) thì ảnh đi trước, chữ sau |
 | Gửi | `send_batch` | gửi nhiều người, mỗi người một nội dung riêng (định dạng được), tới bạn bè lẫn người chưa kết bạn đã có trong kho, có nhịp |
-| Gửi | `draft_message`, `list_outbox`, `cancel_outbox` | nháp để duyệt trên dashboard, xem / hủy hàng đợi |
+| Gửi | `preview_message` | xem trước một tin ngay trong khung chat trước khi gửi: kho dựng sẵn bản trình bày gần như Zalo (đậm, cỡ chữ, danh sách, chữ màu tô thật nhờ công thức toán của khung chat), Claude dán nguyên vào câu trả lời; không gửi, không lưu |
+| Gửi | `draft_message`, `list_outbox`, `cancel_outbox` | nháp để duyệt trên dashboard (kết quả kèm bản xem trước như `preview_message`), xem / hủy hàng đợi |
 | Gửi | `send_file` | gửi file / ảnh / video (kèm chữ) - chỉ khi bạn bảo; nhiều ảnh một lần thành một chùm như Zalo, `as_file: true` thì mọi file (kể cả ảnh / video) đi thành thẻ file như nút Đính kèm File; chữ luôn gửi SAU ảnh / file; Claude liệt kê người nhận + file + chữ, ứng dụng hỏi bạn duyệt mỗi lần; thêm `send_date` + `send_time` là hẹn giờ (kho chép file vào `outbox-files/` của nick ngay lúc hẹn, daemon tự gửi đúng giờ); file bí mật (.env, khóa, mật khẩu) và dữ liệu nội bộ của kho bị chặn |
 | Gửi | `react_to_message` | thả cảm xúc (👍 ❤️ 😆 😮 😭 😡) vào một tin, số tin #N ở `read_thread` - chỉ khi bạn bảo |
 | Gửi | `recall_message` | thu hồi tin kho đã gửi - chỉ khi bạn bảo; Claude Code / Claude Desktop hỏi duyệt trước mỗi lần |
+
+MCP mang sẵn lời dặn chung (server instructions) mà ứng dụng Claude đọc mỗi khi nối vào kho: đưa tin cho bạn duyệt thì dán
+bản xem trước của `preview_message`, sửa thì dán lại, duyệt mới gửi; kèm cách trình bày tin thông báo / thư mời cho dễ đọc. Ai
+cài kho, ở phiên hay máy nào, Claude cũng làm như vậy, không phải cấu hình thêm. Chữ màu hiện được trong Claude Desktop (cả
+tab Code) và claude.ai; Claude Code chạy trong terminal thì chỗ màu hiện nguyên dạng `\(\color...\)`.
 
 Claude gửi ngay khi được bảo, không hỏi lại (người dùng chọn). Gửi chỉ chạy được khi daemon đang
 chạy và đã đăng nhập: MCP ghi vào hàng đợi, daemon là nơi duy nhất gọi Zalo. MCP luôn theo nick

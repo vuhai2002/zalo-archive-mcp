@@ -248,6 +248,14 @@ cho danh sách, dấu `\` trước ký tự dễ bị hiểu nhầm (`*`, `_`, `
 thoát dấu ít trước, không khớp thì thoát mọi dấu, vẫn không khớp thì về cách cũ chỉ thêm dấu danh sách
 (`mcp/format-rich-text-for-model.ts`). Không thể hiện: màu ngoài 4 màu, thụt lề của dòng không phải danh sách, chỗ nhắc tên.
 
+Xem trước trong khung chat (`preview_message`, `mcp/preview-message-tool.ts` + `mcp/zalo-text-chat-preview.ts`): chữ Claude
+viết đi qua đúng bộ đổi của lệnh gửi rồi thành markdown mà khung chat của Claude hiện được: cả tin trong khối trích dẫn `>`,
+đoạn màu thành công thức viết giữa câu `\(\color{#rrggbb}{\textbf{...}}\)` (khung chat không nhận HTML hay công thức một dấu
+đô la, chỉ tô màu được bằng công thức `\(...\)`; emoji đứng ngoài công thức), đậm / nghiêng / gạch ngang thành `**` `*` `~~`
+(dấu không đứng sát khoảng trắng), dòng toàn chữ lớn thành `###`, danh sách, ngắt dòng cứng; ký tự markdown / LaTeX trong chữ
+được thoát. `draft_message` trả kèm bản này. Lời dặn chung (`mcp/mcp-server-instructions.ts`, trường `instructions` lúc bắt
+tay, dưới 2000 ký tự) bảo mọi Claude dán bản xem trước khi đưa tin cho người dùng duyệt, kèm cách trình bày tin thông báo.
+
 `search_messages` (`mcp/search-messages-tool.ts`) đếm tổng số tin khớp (`countMessages`) và phân trang bằng `offset`; lọc người
 gửi bằng `sender_id`, `sender_name` (`storage/message-sender-lookup.ts`: so không dấu với tên gợi nhớ / tên Zalo / tên trong
 tin, trùng nhiều người thì trả danh sách để chọn) hoặc `from_me` (`meta.self_uid`). `read_thread` báo tổng tin của hội thoại và

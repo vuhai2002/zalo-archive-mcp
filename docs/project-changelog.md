@@ -191,3 +191,13 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   đều tự kiểm đổi ngược phải ra đúng chữ gốc, không khớp thì hiện như cũ.
 - Lệnh gửi hiểu thêm thẻ `<b>` `<i>` `<s>` (đậm, nghiêng, gạch ngang không vướng luật dấu đứng đúng chỗ) và `\-`, `\•`,
   `1\.` ở đầu dòng để dòng đó không thành danh sách.
+
+## 2026-12-05: xem trước tin ngay trong khung chat
+
+- Lệnh MCP mới `preview_message`: kho dựng sẵn bản xem trước của một tin (không gửi, không lưu) để Claude dán vào khung chat
+  cho người dùng duyệt, gần như tin sẽ hiện trên Zalo: cả tin trong khối có đường gạch trái, chữ màu tô thật ngay giữa câu
+  (khung chat tô màu được bằng công thức toán), đậm / nghiêng / gạch ngang, dòng chữ lớn thành tiêu đề, danh sách, xuống dòng
+  giữ nguyên. `draft_message` trả kèm bản xem trước này.
+- MCP có lời dặn chung (server instructions) mà ứng dụng Claude đọc mỗi khi nối vào kho: đưa tin cho người dùng duyệt thì dán
+  bản xem trước, sửa thì dán lại, duyệt mới gửi; kèm cách trình bày tin thông báo / thư mời cho dễ đọc. Claude ở phiên, máy nào
+  cài kho cũng làm như vậy mà không phải cấu hình thêm.

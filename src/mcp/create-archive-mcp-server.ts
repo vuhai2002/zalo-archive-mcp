@@ -5,6 +5,7 @@ import { searchMessagesTool } from "./search-messages-tool.js";
 import type { UpdateChecker } from "../shared/github-release-update-check.js";
 import { syncStatusTool } from "./archive-sync-status-tool.js";
 import { listGroupMembersTool } from "./group-members-tool.js";
+import { MCP_SERVER_INSTRUCTIONS } from "./mcp-server-instructions.js";
 import { registerSendTools } from "./register-send-tools.js";
 import { safeToolHandler } from "./tool-result.js";
 import { unrepliedThreadsTool } from "./unreplied-threads-tool.js";
@@ -21,7 +22,7 @@ export function createArchiveMcpServer(
   ctx: ReadToolContext & { readonly readOnly: boolean; readonly outboxFilesDir?: string },
   opts: { version?: string; updates?: UpdateChecker } = {},
 ): McpServer {
-  const server = new McpServer({ name: "zalo-archive", version: opts.version ?? "0.0.0" });
+  const server = new McpServer({ name: "zalo-archive", version: opts.version ?? "0.0.0" }, { instructions: MCP_SERVER_INSTRUCTIONS });
 
   server.registerTool(
     "list_threads",

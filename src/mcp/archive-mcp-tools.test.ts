@@ -48,6 +48,7 @@ describe("MCP server kho", () => {
       "list_outbox",
       "list_threads",
       "lookup_phones",
+      "preview_message",
       "react_to_message",
       "read_thread",
       "recall_message",
@@ -64,6 +65,15 @@ describe("MCP server kho", () => {
     assert.equal(tools.find((t) => t.name === "send_file")?.annotations?.destructiveHint, true);
   });
 
+  it("lời dặn chung cho mọi Claude: xem trước bằng preview_message, gọn dưới 2000 ký tự; preview_message dựng bản xem trước", async () => {
+    const { client } = await connectClient();
+    const guide = client.getInstructions() ?? "";
+    assert.match(guide, /preview_message/);
+    assert.ok(guide.length < 2000, `lời dặn dài ${guide.length} ký tự`);
+    const r = textOf(await client.callTool({ name: "preview_message", arguments: { text: "<red>**Hẹn họp lúc 9h nhé**</red>" } }));
+    assert.match(r, /DÁN NGUYÊN/);
+    assert.ok(r.includes(String.raw`> \(\color{#db342e}{\textbf{Hẹn họp lúc 9h nhé}}\)`), r);
+  });
   it("nội dung tin được bọc ranh giới có nonce; thẻ đóng giả trong tin bị vô hiệu", async () => {
     const { client } = await connectClient();
     const text = textOf(await client.callTool({ name: "read_thread", arguments: { thread_id: "u-lan" } }));

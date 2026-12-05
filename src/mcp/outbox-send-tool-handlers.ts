@@ -4,6 +4,7 @@ import { enqueueBatch, enqueueSingle } from "../outbox/enqueue-outbox-request.js
 import { markdownToZaloStyles } from "../outbox/markdown-to-zalo-styles.js";
 import { cancelOutboxItem, getOutboxItem, listOutbox, type OutboxStatus } from "../storage/outbox-store.js";
 import { formatLocalTime } from "./format-messages-for-model.js";
+import { previewWithNote } from "./preview-message-tool.js";
 import { sendNowAndAwait } from "./send-now-and-await.js";
 import { toolError, toolOk, type ToolResult } from "./tool-result.js";
 
@@ -91,7 +92,8 @@ export function sendBatchTool(
 export function draftMessageTool(ctx: SendToolContext, args: SingleArgs & { note?: string }): ToolResult {
   const r = enqueueSingle(ctx, { ...singleReq(args), when: "draft", note: args.note, createdBy: "mcp" });
   if (!r.ok) return toolError(r.error);
-  return toolOk(`Đã lưu nháp #${r.ids[0]}. Chưa gửi: người dùng xem và bấm Duyệt trên dashboard (Hàng đợi).`);
+  const saved = `Đã lưu nháp #${r.ids[0]}. Chưa gửi: người dùng xem và bấm Duyệt trên dashboard (Hàng đợi).`;
+  return toolOk([saved, "", previewWithNote(args.text)].join("\n"));
 }
 
 export function listOutboxTool(ctx: SendToolContext, args: { status?: OutboxStatus; limit?: number }): ToolResult {

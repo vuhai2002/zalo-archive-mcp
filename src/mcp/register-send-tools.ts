@@ -11,6 +11,7 @@ import {
   type SendToolContext,
 } from "./outbox-send-tool-handlers.js";
 import { registerForwardMessageTool } from "./forward-message-tool.js";
+import { registerPreviewMessageTool } from "./preview-message-tool.js";
 import { REACTION_CODES, reactToMessageTool, type ReactionName } from "./message-reaction-tool-handler.js";
 import { recallMessageTool } from "./outbox-recall-tool-handler.js";
 import { registerPhoneLookupTool } from "./phone-lookup-tool.js";
@@ -70,6 +71,7 @@ export function registerSendTools(server: McpServer, ctx: SendToolContext): void
 
   registerSendFileTool(server, ctx, { threadId, mentions, replyTo, date, time });
   registerForwardMessageTool(server, ctx);
+  registerPreviewMessageTool(server);
   registerPhoneLookupTool(server, ctx);
 
   server.registerTool(
@@ -106,7 +108,7 @@ export function registerSendTools(server: McpServer, ctx: SendToolContext): void
   server.registerTool(
     "draft_message",
     {
-      description: "Lưu NHÁP một tin (không gửi) để người dùng xem và tự bấm duyệt trên dashboard.",
+      description: "Lưu NHÁP một tin (không gửi) để người dùng xem và tự bấm duyệt trên dashboard. Kết quả kèm bản xem trước: dán nguyên vào câu trả lời.",
       inputSchema: { thread_id: threadId, text: formattedText, note: z.string().max(500).optional(), mentions, reply_to: replyTo },
       annotations: LOCAL,
     },
