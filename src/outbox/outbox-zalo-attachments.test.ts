@@ -56,9 +56,58 @@ describe("gửi file qua Zalo: chùm ảnh, rồi file khác, rồi chữ sau c�
     assert.equal(f.calls[1]!.msg, "@Lan xem giúp");
   });
 
-  it("chia nhóm: bỏ nhóm rỗng; video đi cùng nhóm file thường", () => {
-    const groups = splitFilesForSending([file("clip.mp4", "video"), file("ghi-chu.txt", "file")]);
-    assert.deepEqual(groups.map((g) => g.map((x) => x.name)), [["clip.mp4", "ghi-chu.txt"]]);
+  it("chia nhóm: bỏ nhóm rỗng; mỗi video một lần riêng, file thường đứng liền nhau thì chung một lần, giữ thứ tự", () => {
+    const names = (files: OutboxFile[]) => splitFilesForSending(files).map((g) => g.map((x) => x.name));
+    assert.deepEqual(names([file("clip.mp4", "video"), file("ghi-chu.txt", "file")]), [["clip.mp4"], ["ghi-chu.txt"]]);
+    assert.deepEqual(
+      names([file("a.pdf", "file"), file("b.txt", "file"), file("mot.mp4", "video"), file("hai.mp4", "video"), file("c.pdf", "file"), file("anh.jpg", "image")]),
+      [["anh.jpg"], ["a.pdf", "b.txt"], ["mot.mp4"], ["hai.mp4"], ["c.pdf"]],
+    );
+  });
+});
+
+describe("mp4 gửi thành video xem trước", () => {
+  it("từng video đi qua hàm gửi video theo đúng thứ tự, không qua lệnh gửi đính kèm; chữ vẫn sau cùng", async () => {
+    const f = fakeSend();
+    const sent: string[] = [];
+    const files = [file("mot.mp4", "video"), file("hai.mp4", "video"), file("ba.mp4", "video")];
+    const r = await sendFilesThenText({ files, text: "Ba clip đây nhé" }, f.send, (t) => t, async (v) => {
+      sent.push(v.name);
+      return { msgId: `v-${sent.length}` };
+    });
+    assert.deepEqual(sent, ["mot.mp4", "hai.mp4", "ba.mp4"]);
+    assert.deepEqual(f.calls, [{ msg: "Ba clip đây nhé", files: [] }]);
+    assert.deepEqual(r, { msgId: "100" });
+  });
+
+  it("không có chữ: trả mã của video đầu tiên", async () => {
+    const f = fakeSend();
+    const r = await sendFilesThenText({ files: [file("mot.mp4", "video"), file("hai.mp4", "video")], text: "" }, f.send, (t) => t, async (v) => ({ msgId: `v-${v.name}` }));
+    assert.deepEqual(r, { msgId: "v-mot.mp4" });
+    assert.deepEqual(f.calls, []);
+  });
+
+  it("không dựng được video xem trước (hàm trả null), hoặc không có hàm đó: video đó đi thành thẻ file, các file khác không đổi", async () => {
+    const f = fakeSend();
+    const files = [file("mot.mp4", "video"), file("hai.mp4", "video")];
+    const r = await sendFilesThenText({ files, text: "" }, f.send, (t) => t, async (v) => (v.name === "mot.mp4" ? null : { msgId: "v-hai" }));
+    assert.deepEqual(f.calls, [{ msg: "", files: ["mot.mp4"] }]);
+    assert.deepEqual(r, { msgId: "100" });
+
+    const g = fakeSend();
+    await sendFilesThenText({ files, text: "" }, g.send, (t) => t);
+    assert.deepEqual(g.calls, [{ msg: "", files: ["mot.mp4"] }, { msg: "", files: ["hai.mp4"] }]);
+  });
+
+  it("mp4 chọn gửi dạng file (as_file / nút Đính kèm File) không đi qua hàm gửi video", async () => {
+    const f = fakeSend();
+    let called = 0;
+    await sendFilesThenText({ files: [file("ban-goc.mp4", "file")], text: "" }, f.send, (t) => t, async () => {
+      called++;
+      return { msgId: "v" };
+    });
+    assert.equal(called, 0);
+    assert.deepEqual(f.calls, [{ msg: "", files: ["ban-goc.mp4"] }]);
   });
 });
 

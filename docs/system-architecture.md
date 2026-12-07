@@ -208,8 +208,17 @@ trong DATA_DIR trừ thư mục media), lưu `outbox.files_json` (migration 30).
 thành dữ liệu + tên gốc + cỡ ảnh (`media/image-dimensions.ts`) - không đưa đường dẫn vì zca-js tách tên file theo "/" (sai với
 đường dẫn Windows) và ảnh theo đường dẫn đòi bộ đọc cỡ ảnh riêng. Thứ tự gửi (`sendFilesThenText`, luật người dùng chốt
 2026-11-10: chữ luôn SAU ảnh / file): mọi ảnh trong một lần `sendMessage` (zca-js gắn chung `groupLayoutId` nên Zalo hiện một
-chùm, ảnh tải bản gốc nên có HD), rồi file khác trong một lần, rồi tin chữ (nhắc tên + trả lời) sau cùng. Không gửi ảnh chung với
-file khác vì zca-js đếm cả file vào số món của chùm.
+chùm, ảnh tải bản gốc nên có HD), rồi file khác theo thứ tự đưa vào (file thường đứng liền nhau chung một lần, mỗi video một
+lần riêng), rồi tin chữ (nhắc tên + trả lời) sau cùng. Không gửi ảnh chung với file khác vì zca-js đếm cả file vào số món của chùm.
+
+Mp4 thành video xem trước (`outbox/outbox-zalo-video-preview.ts`): `sendMessage` của zca-js đưa mp4 đi đường file nên Zalo hiện
+thẻ file; khung video bấm xem ngay cần `sendVideo`, lệnh này đòi link video và link ảnh bìa đều nằm trên máy chủ Zalo kèm đúng
+rộng / cao / thời lượng. Kho đọc khung hình hiển thị + thời lượng từ cây hộp của file (`media/mp4-frame-size-and-duration.ts`,
+có tính cờ xoay; khai sai chiều làm Zalo trên điện thoại dựng sai khung phát), lấy ảnh bìa bằng bộ tạo ảnh thu nhỏ có sẵn của
+Windows (`shared/windows-video-poster-image.ts` + `.ps1`, không cần ffmpeg), tải ảnh bìa lên (`uploadAttachment`, chỉ tải, không
+thành tin), tải video lên, rồi gọi `sendVideo`. Không đọc được khung hình / không có ảnh bìa thì video đó gửi thành thẻ file như
+trước (daemon ghi log lý do); lỗi từ lúc tải video lên là lỗi gửi thường, không tự gửi lại dạng file. Mp4 gửi dạng file
+(`as_file`, nút Đính kèm File) không đi đường này.
 
 Hẹn giờ gửi file: `send_file` có `send_date` + `send_time` xếp mục `approved` có `not_before` (cùng đường với
 `schedule_message`), daemon gửi đúng giờ như gửi ngay. Vì daemon đọc file lúc gửi (có khi hôm sau), file ngoài kho được chép

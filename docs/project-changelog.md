@@ -221,3 +221,12 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   giao diện hiện tại (`GET /api/web-build`) lúc mở trang, khi nối lại daemon, khi quay lại tab và vài phút một lần.
 - Khác bản thì hiện thanh nhỏ "Kho vừa có giao diện mới" + nút Tải lại. Tab đang ẩn thì tự tải lại luôn, trừ khi đang có chữ
   soạn dở (khi đó chỉ hiện nút, không làm mất chữ).
+
+## 2026-12-07: mp4 gửi thành video xem trước
+
+- Lệnh MCP `send_file` và chuyển tiếp video từ kho gửi mp4 thành khung video bấm xem ngay trong khung chat (như kéo video vào
+  Zalo), không còn thành thẻ file phải tải về. Kho tự đọc khung hình + thời lượng của video và lấy ảnh bìa bằng Windows, không
+  cần cài thêm gì.
+- Nhiều video trong một lệnh gửi lần lượt nên tới đúng thứ tự đưa vào.
+- Máy không lấy được ảnh bìa hoặc không đọc được khung hình thì video đó vẫn gửi, dạng thẻ file như trước.
+- Muốn người nhận tải bản gốc thì gửi với `as_file: true` (hoặc nút Đính kèm File trên dashboard): vẫn là thẻ file.
