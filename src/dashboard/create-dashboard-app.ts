@@ -27,6 +27,7 @@ import type { RevealFileInFolder } from "../shared/windows-reveal-file-in-explor
 import { zaloPcMediaRoutes } from "./routes/zalo-pc-media-routes.js";
 import { pollDetailRoute } from "./routes/poll-detail-route.js";
 import { zaloLabelRoute } from "./routes/zalo-label-route.js";
+import { createWebBuildIdReader } from "./web-build-id.js";
 
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -92,6 +93,12 @@ export function createDashboardApp(
   api.route("/", mobileSyncRoutes(ctx));
   api.route("/", findUserRoutes(ctx));
   api.route("/", appVersionRoute(ctx));
+  // Mã bản giao diện trên đĩa: tab đang chạy bản cũ (vừa cập nhật / dựng lại web) tự nhận ra để tải lại
+  const webBuildId = createWebBuildIdReader(path.resolve(opts.webDistDir));
+  api.get("/web-build", (c) => {
+    c.header("cache-control", "no-store");
+    return c.json({ build: webBuildId() });
+  });
   const perAccount = new Map<string, Hono>();
   api.all("*", (c) => {
     const active = ctx.accounts.active();

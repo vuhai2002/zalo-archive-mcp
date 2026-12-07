@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { matchRanges } from "./search-snippet";
+import { matchRanges, type MatchMode } from "./search-snippet";
 
 /**
  * Tô các đoạn khớp từ khóa trong một đoạn văn - KHÔNG phân biệt dấu/hoa thường (gõ "chuc mung" phải tô được "Chúc mừng"),
@@ -8,8 +8,8 @@ import { matchRanges } from "./search-snippet";
  *
  * Trả về mảng React node (chuỗi + <mark>) - không bao giờ dựng HTML từ chuỗi.
  */
-export function highlightMatches(text: string, query: string): ReactNode[] {
-  const ranges = matchRanges(text, query);
+export function highlightMatches(text: string, query: string, mode: MatchMode = "words"): ReactNode[] {
+  const ranges = matchRanges(text, query, mode);
   if (ranges.length === 0) return [text];
 
   // Đánh dấu từng vị trí thuộc một đoạn khớp, rồi gom các vị trí liền nhau

@@ -203,3 +203,21 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   cài kho cũng làm như vậy mà không phải cấu hình thêm.
 - Tin Claude soạn không còn thưa ở quanh danh sách: Zalo tự chừa khoảng trống trên dưới mỗi danh sách, nên kho bỏ dòng trống
   nằm sát danh sách trước khi gửi (và trong bản xem trước). Tin tự gõ trên dashboard giữ nguyên.
+
+## 2026-12-07: ô Tìm kiếm tìm nguyên cụm như Zalo
+
+- Ô Tìm kiếm của dashboard (tìm chung và tìm trong một hội thoại) coi cả câu gõ vào là một cụm: các chữ phải đứng liền nhau
+  đúng thứ tự, không phân biệt dấu / hoa thường. Trước đây chỉ cần mỗi chữ có mặt ở đâu đó trong tin, nên một câu ngắn ra
+  rất nhiều tin không liên quan và tin đúng bị đẩy xuống dưới.
+- Đang gõ dở chữ cuối vẫn ra như Zalo ("dắt con d" ra tin có "dắt con dê"); chỉ gõ đúng một chữ cái thì khớp nguyên chữ để
+  không quét cả kho.
+- Tô xanh và đoạn trích bám đúng cụm khớp (kể cả phần chữ cuối đang gõ dở), bắt đầu ở đầu chữ. Câu dài cũng vậy: máy chủ
+  và trình duyệt dùng chung luật khớp và giới hạn số chữ, tin nào tìm ra là tô được.
+- Lệnh MCP `search_messages` giữ cách tìm theo từng từ khóa.
+
+## 2026-12-07: dashboard tự nhận ra giao diện mới
+
+- Tab dashboard mở từ trước khi cập nhật / dựng lại web không còn chạy giao diện cũ với máy chủ mới: tab hỏi máy chủ bản
+  giao diện hiện tại (`GET /api/web-build`) lúc mở trang, khi nối lại daemon, khi quay lại tab và vài phút một lần.
+- Khác bản thì hiện thanh nhỏ "Kho vừa có giao diện mới" + nút Tải lại. Tab đang ẩn thì tự tải lại luôn, trừ khi đang có chữ
+  soạn dở (khi đó chỉ hiện nút, không làm mất chữ).

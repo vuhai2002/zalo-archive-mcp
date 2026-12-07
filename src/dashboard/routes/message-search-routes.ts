@@ -74,8 +74,10 @@ export function messageSearchRoutes(ctx: DashboardContext): Hono {
     if (fromIso === null || toIso === null) return c.json({ error: "Ngày phải dạng YYYY-MM-DD" }, 400);
     const files = c.req.query("files");
     if (files !== undefined && files !== "only" && files !== "exclude") return c.json({ error: "files phải là only hoặc exclude" }, 400);
+    // Ô Tìm kiếm của dashboard tìm nguyên cụm như Zalo (các chữ liền nhau đúng thứ tự)
     const messages = searchMessages(db, {
       query: c.req.query("q"),
+      matchMode: "phrase",
       threadId: c.req.query("threadId") || undefined,
       senderId: c.req.query("senderId") || undefined,
       fromIso,

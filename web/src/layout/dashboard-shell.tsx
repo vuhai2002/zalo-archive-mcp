@@ -6,6 +6,7 @@ import { ErrorNote, LoadingText } from "../shared/ui-bits";
 import { SettingsModal } from "../pages/settings/settings-modal";
 import { DashboardShellContext, type DashboardShellValue, type SettingsSection } from "./dashboard-shell-context";
 import { PresentationSetupHost } from "../pages/threads/presentation-setup-dialog";
+import { NewWebBuildBanner } from "./new-web-build-banner";
 import { pathAfterNickSwitch } from "./path-after-nick-switch";
 import { PresentationModeProvider } from "./presentation-mode-context";
 import { SidebarNav } from "./sidebar-nav";
@@ -114,6 +115,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </main>
             {settingsAt && <SettingsModal initial={settingsAt} onClose={closeSettings} />}
             <PresentationSetupHost />
+            <NewWebBuildBanner />
           </div>
         </div>
       </PresentationModeProvider>

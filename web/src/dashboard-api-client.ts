@@ -11,6 +11,7 @@ import type {
   AppAbout,
   MeResponse,
   UpdateInfo,
+  WebBuildInfo,
   MessageDeletePreview,
   MessageDeleteResult,
   MobileSyncResponse,
@@ -111,6 +112,7 @@ export const api = {
   me: () => request<MeResponse>("/api/auth/me"),
   version: () => request<UpdateInfo>("/api/version"),
   versionCheck: () => post<UpdateInfo>("/api/version/check"),
+  webBuild: () => request<WebBuildInfo>("/api/web-build"),
   about: () => request<AppAbout>("/api/about"),
 
   session: () => request<SessionStatus>("/api/session"),

@@ -61,6 +61,30 @@ describe("tìm và lọc tin", () => {
     assert.deepEqual(ids(searchMessages(db, { query: "admin example", limit: 10 })), ["22", "21", "20"], "từ rời vẫn tìm kiểu mọi từ đều có");
   });
 
+  it("ô Tìm kiếm của dashboard (phrase): cả câu là một cụm, chữ liền nhau đúng thứ tự, không phân biệt dấu / hoa thường", () => {
+    const db = seeded();
+    const phrase = (query: string) => ids(searchMessages(db, { query, matchMode: "phrase", limit: 10 }));
+    assert.deepEqual(ids(searchMessages(db, { query: "Lư quế", limit: 10 })), ["6", "3", "1"], "mặc định (MCP): từng từ có mặt là đủ");
+    assert.deepEqual(phrase("Lư quế"), [], "đảo thứ tự thì không còn là cụm");
+    assert.deepEqual(phrase("QUE LU OK"), ["3"]);
+    assert.deepEqual(phrase("quán quế lư"), ["6", "1"], "dấu chấm / xuống dòng giữa các chữ vẫn tính là liền nhau");
+    assert.deepEqual(phrase("hẹn quế"), [], "hai chữ có trong tin nhưng không liền nhau");
+    assert.deepEqual(phrase("  ...  "), [], "không còn chữ nào thì không tìm");
+  });
+
+  it("ô Tìm kiếm khi đang gõ dở: chữ cuối khớp đầu chữ, mọi bước gõ từ 2 ký tự đều ra tin; chữ cái lẻ khớp nguyên chữ", () => {
+    const db = seeded();
+    const text = "Chiều nay dắt con dê qua đồi nhé";
+    upsertMessage(db, sampleMessage({ msgId: "30", cliMsgId: "c30", threadId: "g-1", threadType: "group", sentAt: at(30), text }), live);
+    const phrase = (query: string) => ids(searchMessages(db, { query, matchMode: "phrase", limit: 10 }));
+    assert.deepEqual(phrase("C"), [], "một chữ cái lẻ: khớp nguyên chữ (khớp đầu chữ cho một chữ cái quét gần cả kho)");
+    for (let i = 2; i <= text.length; i++) {
+      const q = text.slice(0, i).trim();
+      assert.deepEqual(phrase(q), ["30"], `gõ "${q}"`);
+    }
+    assert.deepEqual(phrase("hiều nay"), [], "phải bắt đầu ở đầu một chữ");
+  });
+
   it("Nhắc bạn: tin @mình và @Tất cả của người khác; Biểu cảm: tin của mình được người khác thả", () => {
     const db = seeded();
     assert.deepEqual(ids(listMessagesMentioningMe(db, { selfUid: "me", limit: 10 })), ["4", "2"]);

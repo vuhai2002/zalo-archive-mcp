@@ -28,6 +28,26 @@ describe("đoạn trích quanh chữ khớp", () => {
     assert.ok(snippetAround(long, q).startsWith("... "), "chỗ khớp xa đầu: đoạn trích bắt đầu gần chỗ khớp");
     assert.ok(snippetAround(long, q).includes("admin.example.com"));
   });
+
+  it("tìm nguyên cụm (ô Tìm kiếm như Zalo): tô trọn cụm liền nhau, không tô mẩu chữ nằm trong chữ khác, đảo thứ tự thì không tô", () => {
+    assert.deepEqual(matchRanges("Có con đò đi qua", "có con đ", "phrase"), [[0, 8]], "chữ cuối gõ dở: tô đúng phần đã gõ");
+    assert.deepEqual(matchRanges("Có con đò đi qua", "o", "phrase"), [], "một chữ cái lẻ khớp nguyên chữ, không tô giữa chữ");
+    assert.deepEqual(matchRanges("Có con đò đi qua", "ó con", "phrase"), [], "phải bắt đầu ở đầu một chữ");
+    assert.deepEqual(matchRanges("Có con đò đi qua", "co", "words"), [[0, 2], [3, 5]], "kiểu từng từ (tên người) vẫn như cũ");
+    assert.deepEqual(matchRanges("Hẹn ở quán\nQuế Lư nhé", "quán quế lư", "phrase"), [[6, 17]], "xuống dòng giữa các chữ vẫn liền cụm");
+    assert.deepEqual(matchRanges("Lư quế", "quế lư", "phrase"), []);
+    const long = "dê một hai ba bốn năm sáu bảy tám chín mười rồi dắt con dê qua đồi nhé";
+    assert.equal(snippetAround(long, "dắt con dê qua đồi", 10, "phrase"), "... mười rồi dắt con dê qua đồi nhé", "đoạn trích bám đúng chỗ cả cụm khớp");
+  });
+
+  it("gõ dở từng ký tự (như ô tìm gửi đi sau mỗi lần ngừng gõ): mọi bước từ 2 ký tự đều tô đúng phần đã gõ", () => {
+    const text = "Chiều nay dắt con dê qua đồi nhé";
+    assert.deepEqual(matchRanges(text, "C", "phrase"), [], "một chữ cái lẻ không khớp giữa chữ");
+    for (let i = 2; i <= text.length; i++) {
+      const q = text.slice(0, i).trim();
+      assert.deepEqual(matchRanges(text, q, "phrase"), [[0, q.length]], `gõ "${q}"`);
+    }
+  });
 });
 
 describe("loại file theo tên", () => {

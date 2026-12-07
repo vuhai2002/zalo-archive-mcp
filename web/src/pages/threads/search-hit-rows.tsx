@@ -59,7 +59,7 @@ export function MessageHitRow({
           </span>
           <span className="mt-0.5 line-clamp-2 text-[14.5px] leading-snug text-ink [overflow-wrap:anywhere]">
             {!inThread && `${senderLabel(m)}: `}
-            {highlightMatches(snippetAround(m.text, query), query)}
+            {highlightMatches(snippetAround(m.text, query, 28, "phrase"), query, "phrase")}
           </span>
         </span>
       </button>
@@ -82,7 +82,7 @@ export function FileHitRow({ m, query, timeZone, onClick }: { m: SearchResult; q
         </span>
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-[14.5px] font-medium ${unavailable ? "text-ink-soft" : "text-ink"}`}>
-            {highlightMatches(snippetAround(name, query, 14), query)}
+            {highlightMatches(snippetAround(name, query, 14, "phrase"), query, "phrase")}
           </span>
           <span className="mt-0.5 flex justify-between gap-2 text-[12.5px] text-ink-soft">
             <span className="min-w-0 truncate">

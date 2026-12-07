@@ -33,19 +33,46 @@ function wordPatterns(query: string): RegExp[] {
   });
 }
 
-/** Các đoạn [đầu, cuối) của `text` khớp từ khóa (không dấu, không hoa thường), theo thứ tự từng từ */
-export function matchRanges(text: string, query: string): Array<[number, number]> {
+/**
+ * Cách khớp: "words" mỗi từ khớp riêng (tên người / hội thoại), "phrase" cả câu là MỘT cụm như ô Tìm kiếm của Zalo
+ * (khớp với cách server tìm tin cho dashboard)
+ */
+export type MatchMode = "words" | "phrase";
+
+const WORD_CHAR = String.raw`[\p{L}\p{N}]`;
+/** Khớp PHRASE_MAX_TOKENS trong src/shared/fold-vietnamese-for-search.ts */
+export const PHRASE_MAX_TOKENS = 64;
+
+/**
+ * Cả câu thành một mẫu: chữ / số liền nhau đúng thứ tự (dấu ở giữa là gì cũng được), bắt đầu ở đầu một chữ. Chữ cuối khớp
+ * đầu chữ khi đang gõ dở ("dắt con d" tô "dắt con d" trong "dắt con dê", như Zalo), trừ khi cả câu chỉ là một chữ cái: đúng luật
+ * `lastTokenIsPrefix` của server (src/shared/fold-vietnamese-for-search.ts) để chỗ tô khớp đúng tin server trả về.
+ */
+function phrasePattern(query: string): RegExp[] {
+  // Cùng số chữ tối đa với server (PHRASE_MAX_TOKENS) để tin server trả về luôn tô được
+  const tokens = foldForSearch(query)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .slice(0, PHRASE_MAX_TOKENS);
+  if (tokens.length === 0) return [];
+  const lastIsPrefix = tokens.length >= 2 || tokens[0]!.length >= 2;
+  const body = tokens.map(escapeRegExp).join(String.raw`[^\p{L}\p{N}]+`);
+  return [new RegExp(`(?<!${WORD_CHAR})${body}${lastIsPrefix ? "" : `(?!${WORD_CHAR})`}`, "gu")];
+}
+
+/** Các đoạn [đầu, cuối) của `text` khớp từ khóa (không dấu, không hoa thường), theo thứ tự từng từ (hoặc cả cụm) */
+export function matchRanges(text: string, query: string, mode: MatchMode = "words"): Array<[number, number]> {
   const hay = foldPerChar(text);
   const out: Array<[number, number]> = [];
-  for (const re of wordPatterns(query)) {
+  for (const re of mode === "phrase" ? phrasePattern(query) : wordPatterns(query)) {
     for (const m of hay.matchAll(re)) if (m[0].length > 0) out.push([m.index, m.index + m[0].length]);
   }
   return out;
 }
 
 /** Vị trí đầu tiên trong `text` khớp một từ của từ khóa (không dấu, không hoa thường); -1 nếu không có */
-export function firstMatchIndex(text: string, query: string): number {
-  const starts = matchRanges(text, query).map(([at]) => at);
+export function firstMatchIndex(text: string, query: string, mode: MatchMode = "words"): number {
+  const starts = matchRanges(text, query, mode).map(([at]) => at);
   return starts.length > 0 ? Math.min(...starts) : -1;
 }
 
@@ -54,9 +81,9 @@ export function firstMatchIndex(text: string, query: string): number {
  * đầu thì cắt bớt phía trước (tại ranh giới từ) và mở đầu bằng "...", để chữ khớp luôn lọt vào hai
  * dòng hiện được. `lead`: số ký tự giữ lại trước chỗ khớp.
  */
-export function snippetAround(text: string, query: string, lead = 28): string {
+export function snippetAround(text: string, query: string, lead = 28, mode: MatchMode = "words"): string {
   const flat = text.replace(/\s+/g, " ").trim();
-  const at = firstMatchIndex(flat, query);
+  const at = firstMatchIndex(flat, query, mode);
   if (at <= lead) return flat;
   const space = flat.lastIndexOf(" ", at - lead);
   const start = space === -1 ? at - lead : space + 1;

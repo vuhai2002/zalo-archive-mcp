@@ -1,10 +1,15 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import { buildFtsMatchExpression } from "../shared/fold-vietnamese-for-search.js";
+import { buildFtsMatchExpression, buildFtsPhraseExpression } from "../shared/fold-vietnamese-for-search.js";
 import { MESSAGE_COLUMNS, SENDER_JOIN, toMessageRow, withAttachments, type MessageRow } from "./message-row-mapping.js";
 
 export type MessageSearchOptions = {
   /** Từ khóa (tìm toàn văn, bỏ dấu); trống thì phải có người gửi hoặc khoảng ngày */
   query?: string;
+  /**
+   * "phrase": cả câu là MỘT cụm, các chữ liền nhau đúng thứ tự (ô Tìm kiếm của dashboard, như Zalo); mặc định "words": mỗi
+   * từ chỉ cần có mặt, ở đâu cũng được (lệnh MCP search_messages: Claude hay tìm theo vài từ khóa rời)
+   */
+  matchMode?: "words" | "phrase";
   threadId?: string;
   senderId?: string;
   /** Mốc thời gian ISO UTC: từ (gồm) - tới (không gồm) */
@@ -41,7 +46,7 @@ export function countMessages(db: DatabaseSync, opts: Omit<MessageSearchOptions,
 
 function searchClauses(opts: MessageSearchOptions): { from: string; where: string; params: Record<string, SQLInputValue> } | null {
   const raw = opts.query?.trim() ?? "";
-  const match = raw ? buildFtsMatchExpression(raw) : null;
+  const match = !raw ? null : opts.matchMode === "phrase" ? buildFtsPhraseExpression(raw) : buildFtsMatchExpression(raw);
   if (raw && !match) return null;
   if (!match && !opts.senderId && !opts.fromIso && !opts.toIso) return null;
 

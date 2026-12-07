@@ -325,9 +325,24 @@ Chạy trong tiến trình daemon (`src/dashboard`), phục vụ `web/dist`. H�
 - Tự cập nhật: `GET /api/events` (SSE). Khi có tab mở, `archive-change-feed.ts` dò kho mỗi giây theo mốc
   (`archive-change-cursor.ts`: id tin, rowid cảm xúc / thu hồi, `fetched_at` của file) rồi gửi `change { threadIds }`;
   trình duyệt chỉ tải lại phần đổi. Không tab nào mở thì không dò.
+- Giao diện mới: `index.html` luôn `no-store`, file JS / CSS có mã băm trong tên. Tab mở từ trước khi cập nhật / dựng lại
+  web vẫn chạy JS cũ, nên tab so tên file JS chính nó đang chạy với `GET /api/web-build` (`web-build-id.ts` đọc tên đó trong
+  `web/dist/index.html`, nhớ theo giờ sửa file) lúc mở trang, khi SSE nối lại (daemon vừa chạy lại), khi quay lại tab và
+  5 phút một lần (`use-web-build-watch.ts`). Khác bản: tab đang hiện thì hiện nút Tải lại (`new-web-build-banner.tsx`), không
+  tự tải để khỏi mất chỗ đang đọc; tab ẩn thì tự tải lại, trừ khi còn chữ soạn dở. Chạy bằng Vite dev (không có file build)
+  thì không so.
 - Tìm kiếm như Zalo PC: tìm chung ở cột trái (Liên hệ / Tin nhắn / File; chưa gõ thì "Tìm gần đây" lưu theo
   trình duyệt và bộ lọc Nhắc bạn / Biểu cảm; tab Tin nhắn / File lọc người gửi trên cả kho qua `GET /api/senders?q=`
-  và ngày gửi), tìm trong một hội thoại ở bảng bên phải (lọc người gửi, ngày gửi). Bấm kết quả là mở hội thoại tại đúng tin (`?msg=`, API `aroundId`); đang xem đoạn cũ thì cuộn xuống
+  và ngày gửi), tìm trong một hội thoại ở bảng bên phải (lọc người gửi, ngày gửi). Chữ tìm tin / file của dashboard là MỘT
+  cụm như Zalo (`GET /api/search` gọi `searchMessages` với `matchMode: "phrase"`, `buildFtsPhraseExpression`): mọi chữ liền
+  nhau đúng thứ tự, không phân biệt dấu / hoa thường; chữ tiếng Việt bỏ dấu ngắn và hay gặp nên kiểu "mỗi từ có mặt ở đâu
+  cũng được" ra rất nhiều tin. Chữ cuối khớp đầu chữ khi đang gõ dở ("dắt con d" ra "dắt con dê"), trừ khi cả câu chỉ là một
+  chữ cái (khớp đầu chữ cho một chữ cái quét gần cả kho, chậm, mà truy vấn chạy đồng bộ trong daemon); luật này
+  (`lastTokenIsPrefix`) dùng chung cho server và phần tô xanh, cùng giới hạn 64 chữ một cụm (`PHRASE_MAX_TOKENS`); test
+  `search-phrase-server-web-parity.test.ts` giữ cho tin server trả về luôn trùng tin trình duyệt tô được (lệch là tin ra mà
+  không tô). Tô xanh và đoạn trích theo đúng cụm, bắt đầu ở đầu chữ
+  (`search-snippet.ts`, kiểu `"phrase"`). Lệnh
+  MCP `search_messages` giữ kiểu từng từ để Claude tìm theo vài từ khóa rời. Bấm kết quả là mở hội thoại tại đúng tin (`?msg=`, API `aroundId`); đang xem đoạn cũ thì cuộn xuống
   tải tiếp (`afterId`), tin mới tới không chèn vào giữa cho tới khi về tin mới nhất.
 - Route kho / gửi / cài đặt / media dựng riêng cho từng nick (một lần), mỗi yêu cầu đi vào bộ route
   của nick đang dùng; chưa có nick thì 409.
