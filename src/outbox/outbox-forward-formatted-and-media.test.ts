@@ -66,7 +66,7 @@ function setup() {
 }
 
 describe("chuyển tiếp giữ nguyên định dạng và ảnh / file của tin gốc", () => {
-  it("tin chữ có định dạng: giữ mã gốc (cả màu riêng), bỏ mã lạ và đoạn rỗng; daemon gửi như tin thường kèm định dạng", async () => {
+  it("tin chữ có định dạng: giữ mã gốc (cả màu riêng), bỏ mã lạ và đoạn rỗng; daemon gửi như tin thường kèm định dạng, tới mọi nơi trong một lượt", async () => {
     const s = setup();
     assert.equal(s.fwd(["2"]).ok, true);
     const items = listOutbox(s.db, { limit: 10 }).reverse();
@@ -94,10 +94,10 @@ describe("chuyển tiếp giữ nguyên định dạng và ảnh / file của ti
       random: () => 0,
     });
     await sender.tick();
-    assert.deepEqual(calls, ["gửi u-lan kèm 3 định dạng"]);
+    assert.deepEqual(calls, ["gửi u-lan kèm 3 định dạng", "gửi g-1 kèm 3 định dạng"]);
   });
 
-  it("nhiều tin: ảnh / file trước (file gửi dạng file vẫn là thẻ file), rồi chữ theo thời gian (chú thích trùng chỉ một lần), rồi lời nhắn", () => {
+  it("nhiều tin: đúng thứ tự gốc, mỗi tin một phần (file gửi dạng file vẫn là thẻ file, chú thích trùng chỉ một lần), rồi lời nhắn", () => {
     const s = setup();
     const r = s.fwd(["2", "3", "1"], { note: " Nhờ cả nhà đọc thử ", noteStyles: [{ start: 1, len: 3, st: "b" }] });
     assert.equal(r.ok, true);
@@ -105,14 +105,17 @@ describe("chuyển tiếp giữ nguyên định dạng và ảnh / file của ti
     assert.deepEqual(
       items.map((i) => [i.files.map((f) => `${f.kind}:${path.basename(f.path)}`), i.text, i.styles.length]),
       [
-        [["image:anh-thu-nghiem.jpg", "file:ho-so-thu-nghiem.mp4"], "", 0],
+        [["image:anh-thu-nghiem.jpg"], "", 0],
         [[], TITLE, 3],
+        [["file:ho-so-thu-nghiem.mp4"], "", 0],
         [[], "Nhờ cả nhà đọc thử", 1],
       ],
     );
     assert.equal(items[0]!.forwardOf, s.idOf("1"));
     assert.equal(items[1]!.forwardOf, s.idOf("2"), "chú thích ảnh trùng chữ: lấy bản có định dạng");
-    assert.deepEqual(items[2]!.styles, [{ start: 0, len: 3, st: "b" }]);
+    assert.equal(items[2]!.forwardOf, s.idOf("3"));
+    assert.deepEqual(items.map((i) => i.partNo), [1, 2, 3, 4]);
+    assert.deepEqual(items[3]!.styles, [{ start: 0, len: 3, st: "b" }]);
   });
 
   it("từ chối, không tạo mục nào: tin thoại, ảnh chưa tải về kho, quá nhiều tin, Chia sẻ của dashboard với ảnh", () => {

@@ -514,4 +514,10 @@ export const ARCHIVE_MIGRATIONS: readonly string[] = [
     finished_at TEXT NOT NULL
   );
   `,
+  // 37: thứ tự phần trong một chuỗi tin tới cùng một hội thoại (lô nhiều tin mỗi người, chuyển tiếp nhiều tin): phần sau chỉ
+  // đi khi phần trước của cùng chuỗi đã gửi xong. Chuyển tiếp tới nhiều nơi: các mục cùng batch_id + part_no gửi chung một lượt
+  `
+  ALTER TABLE outbox ADD COLUMN part_no INTEGER;
+  CREATE INDEX outbox_batch_parts ON outbox (batch_id, thread_id, part_no);
+  `,
 ];

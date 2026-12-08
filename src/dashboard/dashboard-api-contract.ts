@@ -382,8 +382,6 @@ export type SendSettings = {
   /** Lô chỉ gửi trong khung giờ [start, end) */
   batchWindowStartHour: number;
   batchWindowEndHour: number;
-  /** Tối đa số tin của lô mỗi ngày (tin lẻ không tính) */
-  batchDailyCap: number;
   /** Một lô tối đa bao nhiêu người */
   batchMaxItems: number;
   /** Tin hẹn giờ / đã duyệt trễ quá bấy nhiêu giờ thì bỏ */

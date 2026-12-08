@@ -17,7 +17,6 @@ export const sendSettingsSchema = z
     batchMaxGapSeconds: z.number().int().min(1).max(7200),
     batchWindowStartHour: hour,
     batchWindowEndHour: hour,
-    batchDailyCap: z.number().int().min(0).max(5000),
     batchMaxItems: z.number().int().min(1).max(500),
     maxLatenessHours: z.number().int().min(1).max(720),
     /** Tra số điện thoại (lookup_phones): tối đa mỗi ngày + nhịp ngẫu nhiên giữa hai lượt tra */
@@ -49,7 +48,6 @@ export function defaultSendSettings(env: AppEnv): SendSettings {
     batchMaxGapSeconds: env.SEND_BATCH_MAX_GAP_SECONDS,
     batchWindowStartHour: env.SEND_BATCH_WINDOW_START_HOUR,
     batchWindowEndHour: env.SEND_BATCH_WINDOW_END_HOUR,
-    batchDailyCap: env.SEND_BATCH_DAILY_CAP,
     batchMaxItems: env.SEND_BATCH_MAX_ITEMS,
     maxLatenessHours: env.SEND_MAX_LATENESS_HOURS,
     lookupDailyCap: env.PHONE_LOOKUP_DAILY_CAP,

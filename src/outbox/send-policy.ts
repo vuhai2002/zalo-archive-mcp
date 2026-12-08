@@ -6,10 +6,11 @@ import type { SendSettings } from "../storage/send-settings-store.js";
  * Cổng gửi: quyết định một tin ĐÃ DUYỆT có được gửi NGAY BÂY GIỜ không. Kiểm ở
  * LÚC GỬI, không tin trạng thái lúc soạn. Module thuần - caller đọc sẵn dữ kiện.
  *
- * Người dùng chốt (2026-10-28, bỏ luật "lô chỉ bạn bè" 2026-11-14):
+ * Người dùng chốt (2026-10-28, bỏ luật "lô chỉ bạn bè" 2026-11-14, bỏ trần ngày của lô 2026-12-08):
  * - Tin lẻ (`single`): thả cửa - chỉ kill switch + cách tin trước tối thiểu vài giây.
- * - Lô gửi nhiều người (`batch`): tới bạn bè lẫn người chưa kết bạn (không nhóm), nhịp ngẫu nhiên giữa các tin
- *   của lô, khung giờ + trần ngày riêng của lô.
+ * - Lô gửi nhiều người (`batch`): tới bạn bè lẫn người chưa kết bạn (không nhóm), khung giờ riêng của lô, nhịp ngẫu nhiên
+ *   giữa hai NGƯỜI. Mỗi người có thể nhận một chuỗi tin: phần đầu chờ nhịp + khung giờ, các phần sau của người đó đi liền
+ *   (chỉ cách vài giây như tin lẻ) để người nhận không phải đợi giữa chừng.
  *
  * Kết quả "wait":
  * - `global`: mọi tin đều phải chờ (kill switch, nhịp tối thiểu giữa hai tin bất kỳ).
@@ -22,16 +23,16 @@ export type SendPolicyInput = {
   killReason: string | null;
   mode: OutboxMode;
   recipient: { threadType: ThreadKind };
+  /** Mục là phần thứ 2 trở đi trong chuỗi tin tới cùng một người (phần trước đã gửi xong) */
+  continuesSequence: boolean;
   /** Lần thử gửi gần nhất của MỌI kiểu, và riêng của lô */
   lastAttemptAt: Date | null;
   lastBatchAttemptAt: Date | null;
-  /** Nhịp đã bốc ngẫu nhiên cho tin lô kế tiếp (ms) */
+  /** Nhịp đã bốc ngẫu nhiên cho người kế tiếp của lô (ms) */
   batchGapMs: number;
-  batchSentToday: number;
   settings: SendSettings;
-  /** Mốc mở khung giờ lô kế tiếp và mốc mở khung ngày mai (ISO), caller tính theo múi giờ */
+  /** Mốc mở khung giờ lô kế tiếp (ISO), caller tính theo múi giờ */
   nextBatchWindowOpenAt: string;
-  tomorrowBatchWindowOpenAt: string;
 };
 
 export type SendDecision =
@@ -53,20 +54,20 @@ export function evaluateSendPolicy(i: SendPolicyInput): SendDecision {
       return { action: "reject", reason: "Gửi theo lô không gửi vào nhóm (gửi vào nhóm thì dùng tin lẻ)." };
     }
     const s = i.settings;
-    if (i.localHour < s.batchWindowStartHour || i.localHour >= s.batchWindowEndHour) {
-      return {
-        action: "wait",
-        scope: "item",
-        retryAt: i.nextBatchWindowOpenAt,
-        reason: `lô chỉ gửi ${s.batchWindowStartHour}h-${s.batchWindowEndHour}h`,
-      };
-    }
-    if (i.batchSentToday >= s.batchDailyCap) {
-      return { action: "wait", scope: "item", retryAt: i.tomorrowBatchWindowOpenAt, reason: `lô đã đủ ${s.batchDailyCap} tin hôm nay` };
-    }
-    const batchReadyAt = (i.lastBatchAttemptAt?.getTime() ?? 0) + i.batchGapMs;
-    if (batchReadyAt > i.now.getTime()) {
-      return { action: "wait", scope: "item", retryAt: new Date(batchReadyAt).toISOString(), reason: "chờ nhịp giữa hai tin của lô" };
+    // Người đã nhận phần đầu thì nhận nốt chuỗi ngay, kể cả khi khung giờ vừa đóng
+    if (!i.continuesSequence) {
+      if (i.localHour < s.batchWindowStartHour || i.localHour >= s.batchWindowEndHour) {
+        return {
+          action: "wait",
+          scope: "item",
+          retryAt: i.nextBatchWindowOpenAt,
+          reason: `lô chỉ gửi ${s.batchWindowStartHour}h-${s.batchWindowEndHour}h`,
+        };
+      }
+      const batchReadyAt = (i.lastBatchAttemptAt?.getTime() ?? 0) + i.batchGapMs;
+      if (batchReadyAt > i.now.getTime()) {
+        return { action: "wait", scope: "item", retryAt: new Date(batchReadyAt).toISOString(), reason: "chờ nhịp giữa hai người của lô" };
+      }
     }
   }
 
@@ -82,7 +83,7 @@ function plusMs(d: Date, ms: number): string {
   return new Date(d.getTime() + ms).toISOString();
 }
 
-/** Bốc khoảng cách ngẫu nhiên giữa hai tin của lô, trong [min, max] giây */
+/** Bốc khoảng cách ngẫu nhiên giữa hai người của lô, trong [min, max] giây */
 export function randomGapMs(minSeconds: number, maxSeconds: number, random: () => number = Math.random): number {
   return Math.round((minSeconds + random() * (maxSeconds - minSeconds)) * 1000);
 }

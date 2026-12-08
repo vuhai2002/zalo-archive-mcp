@@ -9,7 +9,6 @@ const SAVED: SendSettings = {
   batchMaxGapSeconds: 180,
   batchWindowStartHour: 7,
   batchWindowEndHour: 22,
-  batchDailyCap: 100,
   batchMaxItems: 50,
   maxLatenessHours: 12,
   lookupDailyCap: 100,
@@ -25,10 +24,10 @@ describe("validateDraft", () => {
   });
 
   it("báo lỗi ô rỗng, số lẻ, ngoài khoảng", () => {
-    const r = validateDraft({ ...toDraft(SAVED), singleMinGapSeconds: "", batchDailyCap: "1.5", batchMaxItems: "0" });
+    const r = validateDraft({ ...toDraft(SAVED), singleMinGapSeconds: "", maxLatenessHours: "1.5", batchMaxItems: "0" });
     assert.equal(r.values, null);
     assert.ok(r.errors.singleMinGapSeconds);
-    assert.ok(r.errors.batchDailyCap);
+    assert.ok(r.errors.maxLatenessHours);
     assert.ok(r.errors.batchMaxItems);
   });
 
@@ -50,7 +49,7 @@ describe("validateDraft", () => {
 
 describe("changedFields", () => {
   it("chỉ gửi các ô đã đổi", () => {
-    assert.deepEqual(changedFields(SAVED, { ...SAVED, batchDailyCap: 20 }), { batchDailyCap: 20 });
+    assert.deepEqual(changedFields(SAVED, { ...SAVED, batchMaxItems: 20 }), { batchMaxItems: 20 });
     assert.deepEqual(changedFields(SAVED, SAVED), {});
   });
 });

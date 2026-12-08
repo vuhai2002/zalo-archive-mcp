@@ -7,12 +7,13 @@ import { sendFilesThenText } from "../outbox/outbox-zalo-attachments.js";
 import { forwardedMsgId, toZaloMessage } from "../outbox/outbox-zalo-message-content.js";
 import { sendVideoWithPreview } from "../outbox/outbox-zalo-video-preview.js";
 import { makeWindowsVideoPoster } from "../shared/windows-video-poster-image.js";
+import { installForwardToManyApi } from "../zalo/zca-forward-to-many-api.js";
 
 const toZaloType = (t: "user" | "group") => (t === "group" ? ThreadType.Group : ThreadType.User);
 
 /**
- * Vòng gửi của daemon nối với zca-js: tin chữ (nhắc tên, trả lời), tin kèm file (mp4 thành video xem trước), tin chuyển tiếp,
- * "đang soạn". Trả hàm dừng.
+ * Vòng gửi của daemon nối với zca-js: tin chữ (nhắc tên, trả lời), tin kèm file (mp4 thành video xem trước), tin chuyển tiếp
+ * (một nơi, hay nhiều nơi một lượt), "đang soạn". Trả hàm dừng.
  */
 export function startOutboxSender(d: {
   api: API;
@@ -54,6 +55,8 @@ export function startOutboxSender(d: {
           }),
       );
     },
+    // Chuyển tiếp tới nhiều nơi: một lần gọi cho mọi nơi như hộp Chia sẻ của Zalo
+    forwardMany: installForwardToManyApi(api),
     forwardText: async (threadId, type, text) => {
       const res = await api.forwardMessage({ message: text }, [threadId], toZaloType(type));
       return { ...forwardedMsgId(res), raw: res };

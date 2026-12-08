@@ -35,6 +35,8 @@ export type NewOutboxItem = {
   files?: OutboxFile[];
   /** Định dạng chữ (thanh Định dạng tin nhắn của dashboard) */
   styles?: OutboxTextStyle[];
+  /** Thứ tự phần trong chuỗi tin cùng `batchId` tới cùng hội thoại (từ 1); bỏ trống = tin đứng riêng */
+  partNo?: number | null;
 };
 
 export function enqueueOutboxItem(db: DatabaseSync, d: NewOutboxItem): number {
@@ -42,8 +44,8 @@ export function enqueueOutboxItem(db: DatabaseSync, d: NewOutboxItem): number {
   const row = db
     .prepare(
       `INSERT INTO outbox (thread_id, thread_type, text, mode, batch_id, not_before, status, created_by, note,
-         created_at, approved_at, mentions_json, reply_quote_json, forward_of_message_id, files_json, styles_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         created_at, approved_at, mentions_json, reply_quote_json, forward_of_message_id, files_json, styles_json, part_no)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .get(
       d.threadId,
@@ -62,6 +64,7 @@ export function enqueueOutboxItem(db: DatabaseSync, d: NewOutboxItem): number {
       d.forwardOf ?? null,
       d.files?.length ? JSON.stringify(d.files) : null,
       d.styles?.length ? JSON.stringify(d.styles) : null,
+      d.partNo ?? null,
     ) as { id: number };
   return Number(row.id);
 }
@@ -126,12 +129,18 @@ export const rejectDraft = (db: DatabaseSync, id: number) =>
 export const cancelOutboxItem = (db: DatabaseSync, id: number) =>
   transition(db, id, ["draft", "approved"], "cancelled", { column: "finished_at" });
 
-/** Mục đã duyệt tới hạn gửi sớm nhất (chưa giành). Mốc hiệu lực = mốc dời nếu có, không thì giờ hẹn. */
+/**
+ * Mục đã duyệt tới hạn gửi sớm nhất (chưa giành). Mốc hiệu lực = mốc dời nếu có, không thì giờ hẹn. Mục là phần sau của một
+ * chuỗi (`part_no`) thì chưa tới lượt khi phần trước cùng chuỗi tới cùng hội thoại còn chờ / đang gửi.
+ */
 export function peekNextDue(db: DatabaseSync, nowIso: string): OutboxItem | null {
   const row = db
     .prepare(
-      `SELECT * FROM outbox WHERE status = 'approved' AND COALESCE(deferred_until, not_before, '') <= ?
-       ORDER BY COALESCE(deferred_until, not_before, approved_at), id LIMIT 1`,
+      `SELECT * FROM outbox o WHERE o.status = 'approved' AND COALESCE(o.deferred_until, o.not_before, '') <= ?
+         AND (o.part_no IS NULL OR NOT EXISTS (
+           SELECT 1 FROM outbox p WHERE p.batch_id = o.batch_id AND p.thread_id = o.thread_id AND p.part_no < o.part_no
+             AND p.status IN ('draft', 'approved', 'sending')))
+       ORDER BY COALESCE(o.deferred_until, o.not_before, o.approved_at), o.id LIMIT 1`,
     )
     .get(nowIso) as Record<string, unknown> | undefined;
   return row ? toItem(row) : null;

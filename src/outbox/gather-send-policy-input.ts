@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { AppEnv } from "../config/env-schema.js";
-import { localHour, localHourTomorrowUtc, nextLocalHourUtc, startOfTodayUtc } from "../shared/local-date-range.js";
-import { countSendAttemptsSince, lastSendAttemptAt } from "../storage/outbox-send-stats-store.js";
+import { localHour, nextLocalHourUtc } from "../shared/local-date-range.js";
+import { lastSendAttemptAt } from "../storage/outbox-send-stats-store.js";
 import type { OutboxItem } from "../storage/outbox-store.js";
 import { getKillSwitch } from "../storage/send-control-store.js";
 import type { SendSettings } from "../storage/send-settings-store.js";
@@ -27,15 +27,17 @@ export function gatherSendPolicyInput(
     killReason: kill.reason,
     mode: item.mode,
     recipient: { threadType: item.threadType },
+    continuesSequence: continuesSequence(item),
     lastAttemptAt: toDate(lastSendAttemptAt(db)),
     lastBatchAttemptAt: toDate(lastSendAttemptAt(db, "batch")),
     batchGapMs,
-    batchSentToday: countSendAttemptsSince(db, startOfTodayUtc(tz, now), { mode: "batch" }),
     settings,
     nextBatchWindowOpenAt: nextLocalHourUtc(tz, settings.batchWindowStartHour, now),
-    tomorrowBatchWindowOpenAt: localHourTomorrowUtc(tz, settings.batchWindowStartHour, now),
   };
 }
+
+/** Phần thứ 2 trở đi của chuỗi tin tới một người (vòng gửi chỉ lấy nó khi phần trước đã xong) */
+const continuesSequence = (item: OutboxItem) => item.partNo !== null && item.partNo > 1;
 
 /**
  * Kiểm lại NGAY TRƯỚC khi gọi Zalo (sau khoảng "đang soạn" vài giây): người
@@ -56,6 +58,7 @@ export function blockReasonBeforeSend(
   if (!listenerConnected) return "listener vừa rớt";
   if (item.mode === "batch") {
     if (item.threadType === "group") return "lô không gửi vào nhóm";
+    if (continuesSequence(item)) return null;
     const hour = localHour(env.ARCHIVE_TIMEZONE, now);
     if (hour < settings.batchWindowStartHour || hour >= settings.batchWindowEndHour) return "vừa ra ngoài khung giờ của lô";
   }

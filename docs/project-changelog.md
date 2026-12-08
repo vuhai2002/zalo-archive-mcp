@@ -241,3 +241,15 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   gửi" dù phần chữ có thể không tới). Hỏng sau khi ảnh / file đã đi thì lời lỗi nói rõ đã gửi được một phần.
 - Zalo không trả mã tin: lời lỗi và lý do khóa nói rõ đây thường là dấu hiệu gửi dồn dập, nên nghỉ một lúc rồi mới mở khóa;
   phản hồi gốc của Zalo được ghi vào log daemon.
+
+## 2026-12-08: gửi lô nhiều tin mỗi người, chuyển tiếp đúng thứ tự và một lượt nhiều nơi
+
+- `send_batch`: mỗi người nhận được một chuỗi tin theo đúng thứ tự đưa vào (chữ, ảnh / video / file, chữ...). Kho gửi hết chuỗi
+  của một người (các tin cách nhau vài giây) rồi mới nghỉ theo nhịp lô và sang người kế tiếp, nên người nhận không phải chờ giữa
+  chừng. File ngoài kho được chép một lần cho cả lô. Một tin trong chuỗi hỏng thì các tin sau tới người đó không gửi nữa.
+- Bỏ trần ngày của lô (cả trong Cài đặt). Vẫn giữ khung giờ của lô và luật nhiều người chưa kết bạn hỏng liền nhau thì tự khóa.
+- Chuyển tiếp nhiều tin giữ đúng thứ tự gốc: mỗi tin gốc đi đúng vị trí, ảnh cùng một chùm gốc vẫn thành một chùm, chú thích
+  ảnh đi ngay sau ảnh. Trước đây mọi ảnh / file đi trước rồi mới tới chữ.
+- Chuyển tiếp tới nhiều nơi gửi như hộp Chia sẻ của Zalo: mỗi tin gửi tới mọi nơi trong một lượt (chữ trơn qua API chuyển tiếp
+  nhiều nơi của Zalo, tối đa 100 nơi một lần), tin sau chỉ đi khi tin trước xong ở mọi nơi. Nơi Zalo từ chối thì gửi lại một lần
+  thành tin thường. Ảnh / video / file vẫn tải từ kho lên như trước cho tới khi cách chuyển tiếp ảnh của Zalo được thử xong.

@@ -14,19 +14,18 @@ const base = (o: Partial<SendPolicyInput> = {}): SendPolicyInput => ({
   killReason: null,
   mode: "single",
   recipient: { threadType: "user" },
+  continuesSequence: false,
   lastAttemptAt: null,
   lastBatchAttemptAt: null,
   batchGapMs: 60_000,
-  batchSentToday: 0,
   settings,
   nextBatchWindowOpenAt: "2026-10-29T00:00:00.000Z",
-  tomorrowBatchWindowOpenAt: "2026-10-29T00:00:00.000Z",
   ...o,
 });
 
 describe("evaluateSendPolicy - tin lẻ (người dùng chốt: thả cửa)", () => {
-  it("gửi được cho cả người không phải bạn bè, lúc nửa đêm, dù đã gửi nhiều", () => {
-    assert.deepEqual(evaluateSendPolicy(base({ localHour: 2, batchSentToday: 9999 })), { action: "send" });
+  it("gửi được cho cả người không phải bạn bè, lúc nửa đêm", () => {
+    assert.deepEqual(evaluateSendPolicy(base({ localHour: 2 })), { action: "send" });
   });
 
   it("chỉ chờ đủ vài giây kể từ tin trước", () => {
@@ -54,17 +53,25 @@ describe("evaluateSendPolicy - lô gửi nhiều người", () => {
     assert.equal(evaluateSendPolicy(batch({ recipient: { threadType: "group" } })).action, "reject");
   });
 
-  it("ngoài khung giờ / đủ trần ngày / chưa đủ nhịp: chỉ dời riêng tin lô (scope item)", () => {
+  it("ngoài khung giờ / chưa đủ nhịp giữa hai người: chỉ dời riêng tin lô (scope item)", () => {
     for (const o of [
       { localHour: settings.batchWindowEndHour },
       { localHour: settings.batchWindowStartHour - 1 },
-      { batchSentToday: settings.batchDailyCap },
       { lastBatchAttemptAt: new Date(NOW.getTime() - 10_000) },
     ]) {
       const d = evaluateSendPolicy(batch(o));
       assert.equal(d.action === "wait" && d.scope, "item", JSON.stringify(o));
     }
     assert.equal(evaluateSendPolicy(batch({ lastBatchAttemptAt: new Date(NOW.getTime() - 61_000) })).action, "send");
+  });
+
+  it("phần sau của chuỗi tin tới một người: đi tiếp ngay, không chờ nhịp lô hay khung giờ, chỉ cách vài giây", () => {
+    const next = (o: Partial<SendPolicyInput>) => batch({ continuesSequence: true, ...o });
+    assert.equal(evaluateSendPolicy(next({ lastBatchAttemptAt: new Date(NOW.getTime() - 5_000) })).action, "send");
+    assert.equal(evaluateSendPolicy(next({ localHour: settings.batchWindowEndHour })).action, "send");
+    const d = evaluateSendPolicy(next({ lastAttemptAt: new Date(NOW.getTime() - 1_000) }));
+    assert.equal(d.action === "wait" && d.scope, "global");
+    assert.equal(evaluateSendPolicy(next({ recipient: { threadType: "group" } })).action, "reject");
   });
 
   it("randomGapMs nằm trong [min, max]", () => {

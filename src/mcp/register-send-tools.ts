@@ -1,12 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { MAX_BATCH_PARTS } from "../outbox/enqueue-batch-request.js";
 import { MAX_TEXT_LENGTH } from "../outbox/enqueue-outbox-request.js";
+import { MAX_FILES } from "../outbox/resolve-outbox-files.js";
 import {
   cancelOutboxTool,
   draftMessageTool,
   listOutboxTool,
   scheduleMessageTool,
-  sendBatchTool,
   sendMessageTool,
   type SendToolContext,
 } from "./outbox-send-tool-handlers.js";
@@ -16,6 +17,7 @@ import { REACTION_CODES, reactToMessageTool, type ReactionName } from "./message
 import { recallMessageTool } from "./outbox-recall-tool-handler.js";
 import { registerPhoneLookupTool } from "./phone-lookup-tool.js";
 import { registerSendFileTool } from "./register-send-file-tool.js";
+import { sendBatchTool } from "./send-batch-tool-handler.js";
 import { FORMAT_HELP } from "./send-text-format-help.js";
 import { safeToolHandler } from "./tool-result.js";
 
@@ -40,6 +42,20 @@ const mentions = z
     "Nhắc tên (tag) người trong NHÓM. Gõ @Tên trong text thôi thì chỉ là chữ thường, phải khai báo ở đây. Liệt kê theo đúng thứ tự " +
       "xuất hiện trong text; kho tự tính vị trí và chỉ nhận người là thành viên nhóm.",
   );
+
+/** Chuỗi tin gửi cho MỘT người của lô, theo đúng thứ tự: mỗi tin là chữ, ảnh / video / file, hay cả hai (file trước, chữ sau) */
+const batchMessages = z
+  .array(
+    z.object({
+      text: text.optional().describe(`Chữ của tin này (có file thì đi SAU file). ${FORMAT_HELP}`),
+      file_paths: z.array(z.string().min(3).max(1000)).max(MAX_FILES).optional().describe("Đường dẫn tuyệt đối file trên máy này"),
+      attachment_ids: z.array(z.number().int().positive()).max(MAX_FILES).optional().describe("File đã có trong kho (số sau 'đính kèm #')"),
+      as_file: z.boolean().optional().describe("true = ảnh / video cũng đi thành thẻ file"),
+    }),
+  )
+  .min(1)
+  .max(MAX_BATCH_PARTS)
+  .describe("Chuỗi tin cho người này theo đúng thứ tự gửi; nhiều ảnh trong MỘT tin thành một chùm ảnh");
 
 /** Trả lời một tin (ô trích dẫn tin gốc phía trên tin mới, như vuốt / bấm Trả lời trên Zalo) */
 const replyTo = z
@@ -91,11 +107,18 @@ export function registerSendTools(server: McpServer, ctx: SendToolContext): void
     {
       description:
         "Gửi cho NHIỀU người, MỖI NGƯỜI MỘT NỘI DUNG RIÊNG (vd điền họ tên, giờ, chi tiết của từng người), tới bạn bè hoặc người " +
-        "CHƯA kết bạn đã có trong kho (vd thread_id lấy từ lookup_phones), không gửi vào nhóm. Daemon gửi từng tin có nhịp ngẫu " +
-        "nhiên, trong khung giờ và trần ngày của lô (Cài đặt). Có thể hẹn ngày giờ bắt đầu. Chữ định dạng được như send_message. " +
-        "Gửi tới người chưa kết bạn hỏng (họ không nhận tin người lạ...) thì chỉ tin đó hỏng; 3 người liền hỏng thì kho tự khóa.",
+        "CHƯA kết bạn đã có trong kho (vd thread_id lấy từ lookup_phones), không gửi vào nhóm. Mỗi người: `text` (một tin chữ) " +
+        "HOẶC `messages` = chuỗi tin theo đúng thứ tự (chữ, ảnh / video / file, chữ...; vd ảnh thư mời rồi tin dài rồi tin ngắn " +
+        "gọi tên). Daemon gửi HẾT chuỗi của một người (các tin cách nhau vài giây) rồi mới nghỉ theo nhịp ngẫu nhiên của lô và " +
+        "sang người kế tiếp; chỉ gửi trong khung giờ của lô (Cài đặt), không trần ngày. Có thể hẹn ngày giờ bắt đầu. Chữ định " +
+        "dạng được như send_message. CÓ FILE: trước khi gọi liệt kê cho người dùng người nhận, từng file và nội dung rồi CHỜ " +
+        "đồng ý (như send_file). Gửi cùng MỘT nội dung có sẵn trong kho cho nhiều nơi thì dùng forward_message. Gửi tới người " +
+        "chưa kết bạn hỏng (họ không nhận tin người lạ...) thì chỉ người đó hỏng; 3 người liền hỏng thì kho tự khóa.",
       inputSchema: {
-        items: z.array(z.object({ thread_id: threadId, text: formattedText })).min(1).max(500),
+        items: z
+          .array(z.object({ thread_id: threadId, text: formattedText.optional(), messages: batchMessages.optional() }))
+          .min(1)
+          .max(500),
         send_date: date.optional(),
         send_time: time.optional(),
         note: z.string().max(500).optional(),

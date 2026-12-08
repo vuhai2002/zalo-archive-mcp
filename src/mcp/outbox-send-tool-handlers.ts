@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { AppEnv } from "../config/env-schema.js";
-import { enqueueBatch, enqueueSingle } from "../outbox/enqueue-outbox-request.js";
+import { enqueueSingle } from "../outbox/enqueue-outbox-request.js";
 import { formatOutgoingText } from "../outbox/outgoing-text-format.js";
 import { cancelOutboxItem, getOutboxItem, listOutbox, type OutboxStatus } from "../storage/outbox-store.js";
 import { formatLocalTime } from "./format-messages-for-model.js";
@@ -68,28 +68,6 @@ export function scheduleMessageTool(
   });
   if (!r.ok) return toolError(r.error);
   return toolOk(`Đã hẹn gửi mục #${r.ids[0]} lúc ${formatLocalTime(r.notBefore, ctx.env.ARCHIVE_TIMEZONE)} (giờ ${ctx.env.ARCHIVE_TIMEZONE}).`);
-}
-
-export function sendBatchTool(
-  ctx: SendToolContext,
-  args: { items: Array<{ thread_id: string; text: string }>; send_date?: string; send_time?: string; note?: string },
-): ToolResult {
-  const scheduled = Boolean(args.send_date || args.send_time);
-  const r = enqueueBatch(ctx, {
-    items: args.items.map((i) => ({ threadId: i.thread_id, ...formattedText(i.text) })),
-    when: scheduled ? "schedule" : "now",
-    sendDate: args.send_date,
-    sendTime: args.send_time,
-    note: args.note,
-    createdBy: "mcp",
-  });
-  if (!r.ok) return toolError(r.error);
-  const start = r.notBefore ? `bắt đầu sau ${formatLocalTime(r.notBefore, ctx.env.ARCHIVE_TIMEZONE)}` : "bắt đầu ngay";
-  return toolOk(
-    `Đã xếp lô ${r.ids.length} tin (${start}): ${r.ids.map((id) => `#${id}`).join(", ")}. ` +
-      "Daemon gửi TỪNG tin có nhịp, chỉ trong khung giờ của lô; theo dõi bằng list_outbox." +
-      (r.warnings.length ? `\nLưu ý: ${r.warnings.join("; ")}.` : ""),
-  );
 }
 
 export function draftMessageTool(ctx: SendToolContext, args: SingleArgs & { note?: string }): ToolResult {

@@ -54,6 +54,11 @@ export type OutboxItem = {
   files: OutboxFile[];
   /** Định dạng chữ (thanh Định dạng tin nhắn của dashboard); rỗng = chữ thường */
   styles: OutboxTextStyle[];
+  /**
+   * Thứ tự phần (từ 1) trong một chuỗi tin cùng `batchId` tới cùng hội thoại; null = tin đứng riêng. Phần sau chỉ gửi khi phần
+   * trước đã gửi xong; chuyển tiếp tới nhiều nơi thì các mục cùng `batchId` + `partNo` đi chung một lượt
+   */
+  partNo: number | null;
   /** Thu hồi tin đã gửi: lúc người dùng yêu cầu, lúc Zalo thu hồi xong, lỗi nếu Zalo không cho */
   recallRequestedAt: string | null;
   recalledAt: string | null;
@@ -85,6 +90,7 @@ export function toItem(r: Record<string, unknown>): OutboxItem {
     forwardOf: r.forward_of_message_id == null ? null : Number(r.forward_of_message_id),
     files: parseFiles(r.files_json),
     styles: parseStyles(r.styles_json),
+    partNo: r.part_no == null ? null : Number(r.part_no),
     recallRequestedAt: s("recall_requested_at"),
     recalledAt: s("recalled_at"),
     recallError: s("recall_error"),

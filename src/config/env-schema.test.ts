@@ -37,8 +37,8 @@ describe("parseEnv", () => {
   });
 
   it("giá trị rỗng (KEY=) dùng mặc định", () => {
-    const env = parseEnv({ SEND_BATCH_DAILY_CAP: "", CREDENTIALS_ENCRYPTION_KEY: "  " });
-    assert.equal(env.SEND_BATCH_DAILY_CAP, 100);
+    const env = parseEnv({ SEND_BATCH_MAX_ITEMS: "", CREDENTIALS_ENCRYPTION_KEY: "  " });
+    assert.equal(env.SEND_BATCH_MAX_ITEMS, 50);
     assert.equal(env.CREDENTIALS_ENCRYPTION_KEY, undefined);
   });
 

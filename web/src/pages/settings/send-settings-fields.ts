@@ -41,7 +41,7 @@ export const BATCH_FIELDS: SettingField[] = [
   {
     key: "batchMinGapSeconds",
     label: "Nhịp gửi lô - ngắn nhất",
-    help: "Gửi nhiều người: mỗi tin cách tin trước một khoảng ngẫu nhiên giữa ngắn nhất và dài nhất.",
+    help: "Gửi nhiều người: mỗi người cách người trước một khoảng ngẫu nhiên giữa ngắn nhất và dài nhất. Các tin của cùng một người đi liền nhau.",
     unit: "giây",
     min: 1,
     max: 7200,
@@ -57,14 +57,6 @@ export const BATCH_FIELDS: SettingField[] = [
     hour: true,
   },
   { key: "batchWindowEndHour", label: "Khung giờ gửi lô - đến", help: "Giờ kết thúc, không tính giờ này.", unit: "", min: 1, max: 24, hour: true },
-  {
-    key: "batchDailyCap",
-    label: "Trần tin lô mỗi ngày",
-    help: "Tối đa số tin của lô trong một ngày; tin lẻ không tính. Đặt 0 là ngừng gửi lô.",
-    unit: "tin",
-    min: 0,
-    max: 5000,
-  },
   { key: "batchMaxItems", label: "Số người tối đa mỗi lô", help: "Một lần gửi nhiều người được tối đa ngần này người.", unit: "người", min: 1, max: 500 },
 ];
 

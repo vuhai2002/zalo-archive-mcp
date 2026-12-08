@@ -173,17 +173,29 @@ rồi thì `/zalo` mở cửa sổ ở mục Tài khoản (`zalo-account-route.t
 Thao tác trên một tin ở dashboard (rê chuột: Trả lời, Chia sẻ, Thêm -> Copy / Chọn nhiều tin nhắn / Xóa khỏi kho):
 - **Chia sẻ (chuyển tiếp)**: `POST /api/messages/:id/forward` -> `outbox/enqueue-forward-request.ts`: tối đa 100 hội thoại
   (bạn bè lẫn nhóm), mỗi nơi một mục hàng đợi chế độ tin lẻ có `forward_of_message_id` (migration 28), cùng `batch_id`;
-  lời nhắn kèm là tin chữ thường ngay sau. Daemon gửi từng nơi bằng `api.forwardMessage({ message }, [threadId])` (mỗi lần
-  MỘT nơi để biết mã tin / lỗi của từng nơi: zca-js gửi chung một clientId cho mọi nơi nên kết quả gộp không tách được),
-  không báo "đang soạn"; lỗi trong `fail` -> đánh hỏng + bật kill switch. Dashboard chỉ chuyển tiếp tin chữ và link.
+  lời nhắn kèm là phần cuối. Daemon gửi mỗi phần tới mọi nơi trong một lượt (xem "Một lượt nhiều nơi" bên dưới), không báo
+  "đang soạn". Mục chuyển tiếp cũ (trước migration 37, không có `part_no`) vẫn đi từng nơi bằng
+  `api.forwardMessage({ message }, [threadId])`. Dashboard chỉ chuyển tiếp tin chữ và link.
   Nội dung lấy nguyên từ kho (`outbox/forward-source-content.ts`): chữ gốc + định dạng gốc trong `content.params` (giữ mã Zalo
   hiểu, cả màu ngoài 4 màu của thanh định dạng; bỏ mã lạ, đoạn rỗng). zca-js `forwardMessage` chỉ mang chữ trơn, nên mục có
   định dạng đi bằng `sendMessage` kèm `styles`; mục chữ trơn vẫn đi bằng API chuyển tiếp.
 - **Chuyển tiếp từ MCP** (`forward_message`, `mcp/forward-message-tool.ts`, người dùng chốt 05/12/2026): cùng
   `enqueueForward`, nhận tới 20 tin và có thư mục media nên chuyển tiếp được cả ảnh / video / file đã tải về kho (đọc lại file
-  như `send_file` với số đính kèm, giữ dạng gốc: file gửi dạng file vẫn là thẻ file). Mỗi nơi nhận: mục ảnh / file (tối đa 10
-  file một mục, ảnh thành chùm), rồi từng đoạn chữ theo thời gian (bỏ đoạn trùng y, giữ bản có định dạng), rồi lời nhắn
-  (markdown như send_message). Kiểm daemon sẵn sàng và kill switch trước khi xếp, không chờ gửi xong.
+  như `send_file` với số đính kèm, giữ dạng gốc: file gửi dạng file vẫn là thẻ file). Kiểm daemon sẵn sàng và kill switch
+  trước khi xếp, không chờ gửi xong.
+- **Thứ tự gốc** (`outbox/forward-content-in-original-order.ts`, người dùng chốt 2026-12-08: Zalo đưa chữ lên trước ảnh, kho
+  thì không): mỗi tin gốc một phần theo giờ gửi; ảnh / video cùng mã chùm gộp một phần theo vị trí trong chùm (quá 10 món thì
+  tách); chú thích ảnh là phần chữ ngay sau; chữ trùng y chỉ một lần (giữ bản có định dạng); lời nhắn ở cuối. Mỗi nơi một
+  chuỗi mục đánh `part_no`.
+- **Một lượt nhiều nơi** (`outbox/outbox-fanout-sender.ts`): mục tin lẻ có `batch_id` + `part_no` là một phần chuyển tiếp;
+  vòng gửi giành mọi nơi của phần đó rồi gửi chung. Chữ trơn đi API chuyển tiếp nhiều nơi của Zalo
+  (`zalo/zca-forward-to-many-api.ts`, `/api/message/mforward` + `/api/group/mforward`, tối đa 100 nơi một lần, mỗi nơi một
+  clientId riêng để ghép mã tin) như hộp Chia sẻ của Zalo Web (đo 2026-12-08: `msgType` "1", `msgInfo` = `{ message }`).
+  Nơi Zalo từ chối (hoặc cả lần gọi bị Zalo trả mã lỗi) gửi lại một lần thành tin thường; Zalo không nhắc tới nơi nào thì
+  nơi đó hỏng + khóa; lỗi mạng chưa rời máy thì cả lượt về hàng đợi. Chữ có định dạng, chùm ảnh: gửi từng nơi kiểu thường,
+  cách 1 giây. Ảnh / video / file lẻ: Zalo chuyển tiếp bằng thông tin tin gốc trên máy chủ (không tải lại), dựng sẵn trong
+  `outbox/outbox-zalo-forward-content.ts` nhưng TẮT (`ZALO_MEDIA_FORWARD_ENABLED`) tới khi đo được dạng `msgInfo` trên
+  nick phụ; trong lúc đó tải file từ kho lên như trước.
 - **Thả cảm xúc**: nút Thích ở góc bong bóng (rê vào hiện 6 cảm xúc nhanh) -> `POST /api/messages/:id/react`, hoặc lệnh MCP
   `react_to_message` (cùng luật trong `outbox/request-message-reaction.ts`, MCP kiểm daemon sẵn sàng trước) -> ghi
   `reaction_requests` (migration 29) rồi chờ tối đa 8 giây; `outbox/reaction-sender-loop.ts` trong daemon (nửa giây một
@@ -289,8 +301,11 @@ duyệt nháp), MCP đọc lại cờ theo nick đang dùng mỗi lần gọi to
 
 Cổng kiểm LÚC GỬI và kiểm lại ngay trước khi gọi Zalo:
 - tin lẻ: kill switch + cách tin trước tối thiểu vài giây;
-- lô: tới bạn bè lẫn người chưa kết bạn (không nhóm), thêm nhịp ngẫu nhiên, khung giờ, trần ngày (tin lô phải chờ thì
-  dời riêng nó).
+- lô: tới bạn bè lẫn người chưa kết bạn (không nhóm), thêm nhịp ngẫu nhiên giữa hai NGƯỜI, khung giờ, không trần ngày
+  (người dùng chốt 2026-12-08; tin lô phải chờ thì dời riêng nó). Mỗi người có thể nhận một chuỗi tin (`part_no` từ 1, cùng
+  `batch_id`, migration 37): phần đầu chờ nhịp + khung giờ, các phần sau đi liền (chỉ cách vài giây), kể cả khi khung giờ vừa đóng.
+- chuỗi tin (lô, chuyển tiếp): `peekNextDue` không lấy phần sau khi phần trước của cùng chuỗi tới cùng nơi còn chờ / đang
+  gửi; phần trước đã hỏng thì phần sau đánh hỏng luôn, không gọi Zalo (`storage/outbox-part-sequence-store.ts`).
 
 Lỗi gửi đầu tiên bật kill switch. Ngoại lệ (`outbox/non-friend-send-failure-guard.ts`): tin 1-1 tới người chưa kết bạn hỏng
 (họ không nhận tin người lạ, chặn mình...) chỉ đánh `failed` tin đó; 3 người chưa kết bạn khác nhau hỏng liền nhau (không có

@@ -7,7 +7,8 @@ import { openArchiveDatabase } from "../storage/open-archive-database.js";
 import { claimForSending, listOutbox, markSent } from "../storage/outbox-store.js";
 import { setKillSwitch } from "../storage/send-control-store.js";
 import { replaceFriendDirectory, setMeta } from "../storage/thread-directory-store.js";
-import { draftMessageTool, scheduleMessageTool, sendBatchTool, sendMessageTool } from "./outbox-send-tool-handlers.js";
+import { draftMessageTool, scheduleMessageTool, sendMessageTool } from "./outbox-send-tool-handlers.js";
+import { sendBatchTool } from "./send-batch-tool-handler.js";
 
 const env = parseEnv({});
 const NOW = new Date("2026-10-28T03:00:00.000Z");

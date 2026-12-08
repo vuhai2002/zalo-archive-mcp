@@ -93,7 +93,8 @@ Cách làm đúng:
 - **Claude GỬI ĐƯỢC NGAY khi người dùng bảo** (người dùng chốt 2026-10-28, đã được báo rủi ro
   prompt injection). Mọi lệnh gửi vẫn đi qua hàng đợi + cổng ở MÁY CHỦ (daemon), không gọi
   zca-js từ MCP. Tin lẻ: không trần, không khung giờ, chỉ cách nhau vài giây. Gửi nhiều người
-  (lô): từng tin, nhịp ngẫu nhiên, tới bạn bè lẫn người chưa kết bạn (không nhóm), khung giờ + trần ngày riêng cho lô.
+  (lô): mỗi người một chuỗi tin theo thứ tự (chữ, ảnh / file...), gửi hết người này rồi nghỉ nhịp ngẫu nhiên sang người kế,
+  tới bạn bè lẫn người chưa kết bạn (không nhóm), khung giờ riêng, KHÔNG trần ngày (người dùng chốt 2026-12-08).
   Kill switch luôn có hiệu lực; lỗi gửi đầu tiên tự bật, trừ lỗi gửi tới người chưa kết bạn (chỉ hỏng tin đó; 3 người
   liền hỏng thì bật; lỗi mạng mà yêu cầu chưa rời máy thì trả tin về hàng đợi, gửi lại, không bật - người dùng chốt
   2026-12-08). Số chỉnh trên dashboard (Cài đặt).
@@ -105,7 +106,8 @@ Cách làm đúng:
   lô chỉ bạn bè"): MCP `lookup_phones` xếp số, daemon tra như gõ số vào ô Tìm kiếm của Zalo (trần ngày, nhịp, khung giờ lô,
   tạm dừng khi Zalo trả mã lạ); `send_batch` gửi TỪNG tin, nội dung riêng từng người, tới cả người chưa kết bạn. Chuyển
   tiếp (Chia sẻ): nút trên dashboard và lệnh MCP `forward_message` (người dùng chốt 2026-12-05, bỏ luật cũ "không mở cho
-  MCP"), như Zalo, tối đa 100 hội thoại mỗi lần, cả nhóm; giữ nguyên chữ + định dạng + ảnh / file của tin gốc lấy từ kho.
+  MCP"), như Zalo, tối đa 100 hội thoại mỗi lần, cả nhóm; giữ nguyên chữ + định dạng + ảnh / file của tin gốc lấy từ kho;
+  ĐÚNG thứ tự gốc, mỗi tin gửi tới mọi nơi trong một lượt rồi mới tới tin sau (người dùng chốt 2026-12-08).
 - **Xóa tin:** "Xóa khỏi kho" trên dashboard xóa hẳn tin + file không ai dùng, ghi nhớ mã tin để đồng bộ sau không
   lấy lại (người dùng chốt 2026-11-09). Xóa trên Zalo (điện thoại / PC) thì kho GIỮ, trừ My Documents (xóa theo).
   Không mở lệnh xóa cho MCP.

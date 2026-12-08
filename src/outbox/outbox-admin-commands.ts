@@ -86,7 +86,7 @@ export async function runOutboxAdminCommand(ctx: AdminContext, argv: string[]): 
       io.print(`Kill switch: ${k.killed ? `KHÓA (${k.reason})` : "mở"} từ ${formatLocalTime(k.changedAt, ctx.env.ARCHIVE_TIMEZONE)}`);
       io.print(
         `Tin lẻ: cách nhau >= ${s.singleMinGapSeconds}s. Lô: ${s.batchMinGapSeconds}-${s.batchMaxGapSeconds}s, ` +
-          `${s.batchWindowStartHour}h-${s.batchWindowEndHour}h, tối đa ${s.batchDailyCap} tin/ngày.`,
+          `${s.batchWindowStartHour}h-${s.batchWindowEndHour}h, không trần ngày.`,
       );
       return 0;
     }
