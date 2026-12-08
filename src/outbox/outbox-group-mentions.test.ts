@@ -54,6 +54,38 @@ describe("nhắc tên (@) trong tin gửi vào nhóm", () => {
     assert.deepEqual(resolveOutboxMentions(db, group, "không nhắc ai", undefined), []);
   });
 
+  it("nhắc cả nhóm: user_id \"all\" + chữ \"@All\" thành mục mã -1 như Zalo, không kiểm thành viên, đi chung với nhắc từng người", () => {
+    const db = setup();
+    const group = findThread(db, "g-1")!;
+    assert.deepEqual(resolveOutboxMentions(db, group, "Dê về chuồng chưa @All", [{ userId: "all", text: "@All" }]), [{ uid: "-1", pos: 18, len: 4 }]);
+    const mixed = "@Thanh ơi, @All trông dê hộ";
+    assert.deepEqual(
+      resolveOutboxMentions(db, group, mixed, [
+        { userId: "101", text: "@Thanh" },
+        { userId: "all", text: "@All" },
+      ]),
+      [
+        { uid: "101", pos: 0, len: 6 },
+        { uid: "-1", pos: mixed.indexOf("@All"), len: 4 },
+      ],
+    );
+  });
+
+  it("nhắc cả nhóm bị từ chối: chữ khác \"@All\", nhắc hai lần, không có trong tin, tin 1-1, tự ghi mã -1", () => {
+    const db = setup();
+    const group = findThread(db, "g-1")!;
+    const err = (r: unknown) => (r as { error?: string }).error ?? "";
+    assert.match(err(resolveOutboxMentions(db, group, "@Tất cả ơi", [{ userId: "all", text: "@Tất cả" }])), /phải đúng là "@All"/);
+    const twice = [
+      { userId: "all", text: "@All" },
+      { userId: "all", text: "@All" },
+    ];
+    assert.match(err(resolveOutboxMentions(db, group, "@All và @All", twice)), /một lần/);
+    assert.match(err(resolveOutboxMentions(db, group, "dê ăn cỏ non", [{ userId: "all", text: "@All" }])), /Không thấy "@All"/);
+    assert.match(err(resolveOutboxMentions(db, findThread(db, "u-lan")!, "@All", [{ userId: "all", text: "@All" }])), /trong nhóm/);
+    assert.match(err(resolveOutboxMentions(db, group, "@All", [{ userId: "-1", text: "@All" }])), /không hợp lệ/);
+  });
+
   it("tool MCP lưu danh sách nhắc vào hàng đợi; sai thì không tạo mục nào", () => {
     const db = setup();
     const ctx = { db, env, readOnly: false, now: () => NOW };
@@ -63,6 +95,8 @@ describe("nhắc tên (@) trong tin gửi vào nhóm", () => {
     const bad = draftMessageTool(ctx, { thread_id: "g-1", text: "@Thanh khác", mentions: [{ user_id: "999", text: "@Thanh" }] });
     assert.equal(bad.ok, false);
     assert.equal(listOutbox(db, { limit: 5 }).length, 1);
+    assert.equal(draftMessageTool(ctx, { thread_id: "g-1", text: "@All dê về chuồng nhé", mentions: [{ user_id: "all", text: "@All" }] }).ok, true);
+    assert.deepEqual(listOutbox(db, { limit: 5 })[0]!.mentions, [{ uid: "-1", pos: 0, len: 4 }]);
   });
 
   it("daemon gửi kèm danh sách nhắc; tin không nhắc ai thì danh sách rỗng", async () => {

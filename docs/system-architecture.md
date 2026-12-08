@@ -106,6 +106,8 @@ Nhắc tên (@) trong tin vào nhóm: Zalo chỉ tô xanh và báo cho người 
 đoạn theo thứ tự (đơn vị ký tự JS, như Zalo), chỉ nhận người là thành viên nhóm theo kho hoặc đã nhắn trong nhóm, lưu
 vào `outbox.mentions_json` (migration 25); daemon gửi `{ msg, mentions }` qua `api.sendMessage` (zca-js dùng API
 `mention` của nhóm). Mã người trong kho cùng loại mã Zalo dùng khi nhắc (đối chiếu trên tin nhắc tên Zalo gửi về).
+Nhắc cả nhóm: `{ user_id: "all", text: "@All" }` thành mục mã "-1" (zca-js thêm `type` 1), đúng như Zalo Web gửi khi chọn
+"Báo cho cả nhóm" (đo 2026-12-08); mỗi tin một lần, chữ phải đúng là "@All", không kiểm thành viên.
 
 Trả lời một tin (ô trích dẫn tin gốc như Zalo): `send_message` / `schedule_message` / `draft_message` nhận `reply_to` = số tin
 trong kho (#N ở `read_thread`), dashboard có nút Trả lời khi rê chuột vào tin (`POST /api/outbox` thêm `replyToMessageId`).

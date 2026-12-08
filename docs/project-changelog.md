@@ -258,3 +258,9 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   Chùm nhiều ảnh, video, file vẫn tải từ kho lên.
 - Lệnh mới `pnpm restart-daemon` (Windows): dừng rồi chạy lại daemon ẩn, nhờ Explorer mở hộ nên daemon không tắt theo cửa sổ lệnh
   hay ứng dụng đã gọi lệnh. Từ chối khi có tin đang gửi dở (`--force` để bỏ qua).
+
+## 2026-12-08: nhắc cả nhóm (@All)
+
+- Các lệnh gửi của MCP (`send_message`, `schedule_message`, `draft_message`, `send_file`) nhắc được cả nhóm như chọn "Báo cho cả
+  nhóm" của Zalo: viết `@All` trong tin và khai báo `{ user_id: "all", text: "@All" }` trong `mentions`. Mỗi tin một lần, vẫn nhắc
+  thêm từng người trong cùng tin được.

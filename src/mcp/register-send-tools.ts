@@ -32,15 +32,20 @@ const time = z.string().regex(/^\d{2}:\d{2}$/).describe("Giờ HH:mm theo giờ 
 const mentions = z
   .array(
     z.object({
-      user_id: z.string().regex(/^\d+$/).describe("Mã người được nhắc (số trong ngoặc sau tên người gửi ở read_thread)"),
-      text: z.string().min(2).max(100).describe('Đúng đoạn nhắc tên có trong text, bắt đầu bằng @, vd "@Thanh"'),
+      user_id: z
+        .string()
+        .regex(/^(\d+|all)$/)
+        .describe('Mã người được nhắc (số trong ngoặc sau tên người gửi ở read_thread), hoặc "all" để nhắc CẢ NHÓM'),
+      text: z.string().min(2).max(100).describe('Đúng đoạn nhắc tên có trong text, bắt đầu bằng @, vd "@Thanh"; nhắc cả nhóm thì phải đúng là "@All"'),
     }),
   )
   .max(20)
   .optional()
   .describe(
     "Nhắc tên (tag) người trong NHÓM. Gõ @Tên trong text thôi thì chỉ là chữ thường, phải khai báo ở đây. Liệt kê theo đúng thứ tự " +
-      "xuất hiện trong text; kho tự tính vị trí và chỉ nhận người là thành viên nhóm.",
+      'xuất hiện trong text; kho tự tính vị trí và chỉ nhận người là thành viên nhóm. Nhắc CẢ NHÓM (như "Báo cho cả nhóm" của Zalo): ' +
+      'viết "@All" trong text và khai báo { user_id: "all", text: "@All" }, mỗi tin một lần. @All báo cho MỌI thành viên: chỉ dùng khi ' +
+      "người dùng bảo rõ là nhắc cả nhóm / tag all.",
   );
 
 /** Chuỗi tin gửi cho MỘT người của lô, theo đúng thứ tự: mỗi tin là chữ, ảnh / video / file, hay cả hai (file trước, chữ sau) */
