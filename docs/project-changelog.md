@@ -256,3 +256,5 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
 - Chuyển tiếp một ảnh lẻ không còn tải ảnh lên lại cho từng nơi: kho làm như Zalo, xin Zalo cấp link ảnh mới cho nơi nhận rồi
   chuyển tiếp, nên nhanh và nhẹ hơn nhiều khi gửi tới nhiều nơi. Link ảnh gốc đã hết hạn thì tự quay về tải ảnh từ kho lên.
   Chùm nhiều ảnh, video, file vẫn tải từ kho lên.
+- Lệnh mới `pnpm restart-daemon` (Windows): dừng rồi chạy lại daemon ẩn, nhờ Explorer mở hộ nên daemon không tắt theo cửa sổ lệnh
+  hay ứng dụng đã gọi lệnh. Từ chối khi có tin đang gửi dở (`--force` để bỏ qua).

@@ -133,6 +133,9 @@ Cách làm đúng:
 - Stack: Node >= 22.13 + TypeScript (chạy bằng tsx, không build), pnpm 11, `zca-js` 2.2.0
   qua npm + `pnpm patch` (cmd 551), `node:sqlite`, `@modelcontextprotocol/sdk`, zod, pino, luxon.
 - Chạy một file test: `node --disable-warning=ExperimentalWarning --import tsx --test <file>`.
+- Khởi động lại daemon (sau khi sửa code): CHỈ dùng `pnpm -s restart-daemon`. Không tự chạy `pnpm start` / `wscript` / `ShellExecute`
+  từ cửa sổ lệnh của mình: daemon sẽ là tiến trình con và chết theo khi ứng dụng đang mở cửa sổ lệnh đó thoát. Lệnh này nhờ Explorer
+  chạy hộ và từ chối khi có tin đang gửi dở.
 - `node:sqlite` từ chối tham số đặt tên THỪA: mỗi `.run/.get/.all` chỉ truyền đúng tham số SQL dùng.
 - Không dùng `fs.rmSync`: trên Windows, Node 24 gặp đường dẫn có chữ có dấu thì lặng lẽ không xóa. Dùng `removePathSync`
   (`src/shared/remove-path-sync.ts`, cùng tham số `recursive` / `force`).

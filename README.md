@@ -119,7 +119,7 @@ Chỉ đọc.
 
 **Tự chạy khi mở máy (Windows):** `pnpm autostart install` đặt một file vào thư mục Startup của bạn,
 mỗi lần đăng nhập Windows daemon tự chạy ẩn (không cửa sổ), log ở `data/logs/daemon.log`. Xem trạng thái:
-`pnpm autostart status`. Dừng: `pnpm stop`. Gỡ tự chạy: `pnpm autostart uninstall`.
+`pnpm autostart status`. Dừng: `pnpm stop`. Khởi động lại (vẫn chạy ẩn): `pnpm restart-daemon`. Gỡ tự chạy: `pnpm autostart uninstall`.
 
 Quên mật khẩu dashboard: `pnpm reset-password` rồi tải lại trang để tạo mật khẩu mới (không đụng
 tới nick Zalo hay tin nhắn).
@@ -314,6 +314,7 @@ Các bước (agent làm theo đúng thứ tự; tự làm tay cũng vậy):
 | `pnpm start` | daemon: dashboard + lưu tin + gửi |
 | `pnpm autostart install` / `uninstall` / `status` | tự chạy daemon ẩn mỗi lần đăng nhập Windows |
 | `pnpm stop` | dừng daemon đang chạy (kể cả bản chạy ẩn) |
+| `pnpm restart-daemon` | (Windows) dừng rồi chạy lại daemon ẩn qua Explorer, dùng sau khi cập nhật code; đóng cửa sổ lệnh daemon vẫn chạy |
 | `pnpm login` | đăng nhập QR ở terminal (dự phòng; tắt daemon trước) |
 | `pnpm reset-password` | quên mật khẩu dashboard: xóa để tạo lại trên dashboard |
 | `pnpm mcp` | MCP server (thường để Claude tự gọi) |

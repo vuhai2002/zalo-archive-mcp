@@ -4,20 +4,14 @@
 import path from "node:path";
 import { resolveDataDir } from "../config/account-paths.js";
 import { getEnv } from "../config/env.js";
-import { isAlive, lockHolderPid } from "../shared/single-instance-lock.js";
+import { stopRunningDaemon } from "../shared/stop-running-daemon.js";
 
-const lockFile = path.join(resolveDataDir(getEnv()), "daemon.lock");
-const pid = lockHolderPid(lockFile);
-if (!pid) {
+const r = await stopRunningDaemon(path.join(resolveDataDir(getEnv()), "daemon.lock"));
+if (r.status === "none") {
   console.log("Không có daemon nào đang chạy.");
-  process.exit(0);
-}
-
-process.kill(pid, "SIGTERM");
-const deadline = Date.now() + 10_000;
-while (isAlive(pid) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 200));
-if (isAlive(pid)) {
-  console.error(`Daemon (pid ${pid}) chưa dừng sau 10 giây.`);
+} else if (r.status === "stuck") {
+  console.error(`Daemon (pid ${r.pid}) chưa dừng sau 10 giây.`);
   process.exit(1);
+} else {
+  console.log(`Đã dừng daemon (pid ${r.pid}). Chạy lại: pnpm start, hoặc pnpm restart-daemon để chạy ẩn (Windows).`);
 }
-console.log(`Đã dừng daemon (pid ${pid}). Chạy lại: pnpm start, hoặc đăng nhập lại Windows nếu đã cài tự chạy.`);

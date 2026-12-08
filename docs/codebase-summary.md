@@ -2,7 +2,7 @@
 
 | Thư mục | Nội dung |
 |---|---|
-| `src/bin/` | điểm vào: `login-with-qr`, `run-archive-daemon`, `run-mcp-stdio-server`, `outbox-admin`, `replay-raw-journal`, `seed-demo-archive` |
+| `src/bin/` | điểm vào: `login-with-qr`, `run-archive-daemon`, `run-mcp-stdio-server`, `outbox-admin`, `replay-raw-journal`, `seed-demo-archive`, `stop-archive-daemon`, `restart-archive-daemon` (dừng rồi chạy lại daemon ẩn; nhờ Explorer đang chạy sẵn mở hộ qua `shared/windows-launch-via-explorer-shell.ts` + `.ps1` để daemon không là tiến trình con của cửa sổ lệnh) |
 | `src/config/` | `env-schema.ts` (zod, mọi núm chỉnh + mặc định an toàn), `env.ts` (nạp `.env` từ gốc project), `account-paths.ts` (thư mục mỗi nick), `app-secrets-store.ts` (khóa tự sinh) |
 | `src/accounts/` | `zalo-account-registry.ts` (danh sách nick + nick đang dùng, `data/accounts.json`), `load-or-import-account-registry.ts` (nhận thư mục bản cũ), `active-account-for-cli.ts` |
 | `src/archive/` | kiểu dữ liệu chung, nhật ký JSONL thô, `archive-event-ingestor.ts` (đường ghi dùng chung cho live và replay); kiến thức thuần về Zalo: `zalo-emoticon-emoji.ts` (mã biểu cảm / cảm xúc -> emoji, đổi lúc đọc), `zalo-call-message-text.ts` (câu hiển thị của tin cuộc gọi), `zalo-system-notice.ts` (câu thông báo nhóm theo mẫu Zalo, tên in đậm, avatar), `zalo-contact-card.ts` (danh thiếp: tên, avatar, số điện thoại, mã QR); `delete-messages-from-archive.ts` (Xóa khỏi kho trên dashboard: xem trước + xóa tin và file); `remove-attachment-files.ts` (Quản lý dữ liệu: xóa file giữ tin); `archive-storage-summary.ts` (đo dung lượng kho ở nền); bình chọn nhóm `zalo-poll-notice.ts` (câu như Zalo từ tin group.poll) |
