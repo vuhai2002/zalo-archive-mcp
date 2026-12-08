@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import type { MessageContent, SendMessageResponse } from "zca-js";
 import type { OutboxFile } from "../storage/outbox-item-mapping.js";
+import { isNotSentNetworkError, PartlySentError, ZaloNoMsgIdError } from "./outbox-send-failure-kinds.js";
 import { sendFilesThenText, splitFilesForSending, toAttachmentSources } from "./outbox-zalo-attachments.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "outbox-files-"));
@@ -108,6 +109,48 @@ describe("mp4 gửi thành video xem trước", () => {
     });
     assert.equal(called, 0);
     assert.deepEqual(f.calls, [{ msg: "", files: ["ban-goc.mp4"] }]);
+  });
+});
+
+/** Lỗi như fetch của Node khi chưa phân giải được tên miền (mạng chưa lên) */
+const dnsError = () => new TypeError("fetch failed", { cause: Object.assign(new Error("getaddrinfo ENOTFOUND chat.example.com"), { code: "ENOTFOUND" }) });
+
+describe("gửi file hỏng giữa chừng / Zalo không trả mã tin", () => {
+  it("ảnh tới nhưng phần chữ không có mã tin: báo hỏng (ZaloNoMsgIdError), không lấy mã ảnh thế vào", async () => {
+    const f = fakeSend();
+    const send = async (c: MessageContent) => (c.attachments ? f.send(c) : ({ message: null, attachment: [] } as SendMessageResponse));
+    await assert.rejects(sendFilesThenText({ files: [file("anh.jpg", "image")], text: "chữ kèm ảnh" }, send, (t) => t), (err: unknown) => {
+      assert.ok(err instanceof ZaloNoMsgIdError);
+      assert.match(err.message, /ảnh \/ file đã tới/);
+      assert.match(err.message, /gửi nhiều tin dồn dập/);
+      return true;
+    });
+  });
+
+  it("hỏng ngay phần đầu (chưa gửi được gì): giữ nguyên lỗi gốc - lỗi mạng chưa rời máy thì vòng gửi gửi lại được", async () => {
+    const send = async (): Promise<SendMessageResponse> => {
+      throw dnsError();
+    };
+    await assert.rejects(sendFilesThenText({ files: [file("anh.jpg", "image")], text: "chữ" }, send, (t) => t), (err: unknown) => {
+      assert.ok(!(err instanceof PartlySentError));
+      assert.equal(isNotSentNetworkError(err), true);
+      return true;
+    });
+  });
+
+  it("hỏng sau khi ảnh đã đi: PartlySentError, KHÔNG coi là gửi lại được dù cùng lỗi mạng", async () => {
+    const f = fakeSend();
+    const send = async (c: MessageContent) => {
+      if (!c.attachments) throw dnsError();
+      return f.send(c);
+    };
+    await assert.rejects(sendFilesThenText({ files: [file("anh.jpg", "image")], text: "chữ" }, send, (t) => t), (err: unknown) => {
+      assert.ok(err instanceof PartlySentError);
+      assert.match(err.message, /Đã gửi được một phần/);
+      assert.equal(isNotSentNetworkError(err), false);
+      return true;
+    });
+    assert.equal(f.calls.length, 1);
   });
 });
 

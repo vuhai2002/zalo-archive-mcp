@@ -3,6 +3,7 @@ import path from "node:path";
 import type { AttachmentSource, MessageContent, SendMessageResponse } from "zca-js";
 import { imageSize } from "../media/image-dimensions.js";
 import type { OutboxFile } from "../storage/outbox-item-mapping.js";
+import { PartlySentError, ZaloNoMsgIdError } from "./outbox-send-failure-kinds.js";
 
 /**
  * File của một mục hàng đợi -> dạng zca-js gửi được. Luôn đưa DỮ LIỆU + tên file thay vì đường dẫn: zca-js lấy tên file
@@ -57,24 +58,45 @@ export type SendVideoPreviewFn = (file: OutboxFile) => Promise<{ msgId: string |
  * rỗng, rồi tin chữ (đã kèm nhắc tên / trả lời qua `textContent`) nếu có. Video (mp4 không gửi dạng file) đi qua
  * `sendVideoPreview` để thành khung video bấm xem ngay; không dựng được (hoặc không có hàm này) thì gửi thành thẻ file.
  * Trả mã tin chữ, không có chữ thì mã file đầu tiên.
+ *
+ * Hỏng sau khi một phần đã gửi được thì ném `PartlySentError` (không được gửi lại cả mục). Phần chữ mà Zalo không trả mã tin
+ * thì ném `ZaloNoMsgIdError`: Zalo có thể đã bỏ phần chữ (gặp khi gửi dồn dập), không lấy mã ảnh thế vào để báo "Đã gửi".
  */
 export async function sendFilesThenText(
   item: { files: OutboxFile[]; text: string },
   send: (content: MessageContent) => Promise<SendMessageResponse>,
   textContent: (text: string) => string | MessageContent,
   sendVideoPreview?: SendVideoPreviewFn,
-): Promise<{ msgId: string | null }> {
+): Promise<{ msgId: string | null; raw?: unknown }> {
+  let sentParts = 0;
+  const part = async <T>(run: () => Promise<T>): Promise<T> => {
+    try {
+      const result = await run();
+      sentParts++;
+      return result;
+    } catch (err) {
+      throw sentParts > 0 ? new PartlySentError(err) : err;
+    }
+  };
   let firstFileMsgId: string | null = null;
+  let lastRaw: unknown;
   for (const group of splitFilesForSending(item.files)) {
     // Gửi trước, ghi mã sau: viết gộp "??=" thì nhóm sau không được gửi (vế phải bị bỏ qua khi đã có mã)
-    const video = group[0]!.kind === "video" && sendVideoPreview ? await sendVideoPreview(group[0]!) : null;
-    const msgId = video ? video.msgId : sentMsgIdOf(await send({ msg: "", attachments: await toAttachmentSources(group) }));
+    const msgId = await part(async () => {
+      const video = group[0]!.kind === "video" && sendVideoPreview ? await sendVideoPreview(group[0]!) : null;
+      if (video) return video.msgId;
+      const res = await send({ msg: "", attachments: await toAttachmentSources(group) });
+      lastRaw = res;
+      return sentMsgIdOf(res);
+    });
     firstFileMsgId ??= msgId;
   }
-  if (!item.text.trim()) return { msgId: firstFileMsgId };
+  if (!item.text.trim()) return firstFileMsgId ? { msgId: firstFileMsgId } : { msgId: null, raw: lastRaw };
   const content = textContent(item.text);
-  const res = await send(typeof content === "string" ? { msg: content } : content);
-  return { msgId: sentMsgIdOf(res) ?? firstFileMsgId };
+  const res = await part(() => send(typeof content === "string" ? { msg: content } : content));
+  const textMsgId = sentMsgIdOf(res);
+  if (!textMsgId) throw new ZaloNoMsgIdError(sentParts > 1 ? "phần chữ (ảnh / file đã tới, chữ có thể không tới)" : "phần chữ", res);
+  return { msgId: textMsgId };
 }
 
 /** Mã tin để đánh dấu đã gửi (và thu hồi được sau): tin chữ nếu có, không thì file đầu tiên */

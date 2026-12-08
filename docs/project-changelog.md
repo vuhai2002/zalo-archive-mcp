@@ -230,3 +230,14 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
 - Nhiều video trong một lệnh gửi lần lượt nên tới đúng thứ tự đưa vào.
 - Máy không lấy được ảnh bìa hoặc không đọc được khung hình thì video đó vẫn gửi, dạng thẻ file như trước.
 - Muốn người nhận tải bản gốc thì gửi với `as_file: true` (hoặc nút Đính kèm File trên dashboard): vẫn là thẻ file.
+
+## 2026-12-08: khóa khẩn cấp không còn bật oan khi mạng chưa lên
+
+- Lỗi mạng mà yêu cầu chưa rời máy (chưa phân giải được tên miền, không nối được tới Zalo) và chưa phần nào của tin được gửi:
+  tin trở về đầu hàng đợi, cả hàng tạm dừng ít giây rồi gửi lại đúng tin đó, không đánh hỏng, không bật khóa khẩn cấp.
+  Lỗi đứt giữa chừng (không rõ Zalo đã nhận chưa) vẫn đánh hỏng + khóa như cũ.
+- Máy vừa ngủ dậy: vòng gửi chờ khoảng 30 giây cho mạng và kết nối Zalo ổn định rồi mới gửi các tin đến hạn trong lúc ngủ.
+- Tin kèm ảnh / file mà Zalo không trả mã tin cho phần chữ: đánh hỏng và khóa (trước đây lấy mã của ảnh thế vào nên báo "Đã
+  gửi" dù phần chữ có thể không tới). Hỏng sau khi ảnh / file đã đi thì lời lỗi nói rõ đã gửi được một phần.
+- Zalo không trả mã tin: lời lỗi và lý do khóa nói rõ đây thường là dấu hiệu gửi dồn dập, nên nghỉ một lúc rồi mới mở khóa;
+  phản hồi gốc của Zalo được ghi vào log daemon.

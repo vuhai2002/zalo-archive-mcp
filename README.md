@@ -289,7 +289,8 @@ Các bước (agent làm theo đúng thứ tự; tự làm tay cũng vậy):
   Zalo trả mã lạ thì kho tự nghỉ tra tới hôm sau.
 - **Khóa khẩn cấp**: một nút trên dashboard (hoặc `pnpm outbox kill`). Lỗi gửi đầu tiên tự khóa để
   không thử lại mù trên nick chính; kiểm tra xong thì mở khóa trên dashboard. Riêng tin tới người chưa
-  kết bạn hỏng (họ không nhận tin người lạ) thì chỉ hỏng tin đó; 3 người liền hỏng mới tự khóa.
+  kết bạn hỏng (họ không nhận tin người lạ) thì chỉ hỏng tin đó; 3 người liền hỏng mới tự khóa. Mạng chưa lên (vd máy vừa
+  ngủ dậy) mà tin chưa rời máy thì kho chờ rồi gửi lại, không khóa.
 - **Nên dùng nick phụ** khi nhắn nhiều người chưa kết bạn: Zalo có thể giới hạn hoặc khóa nick nhắn người lạ nhiều.
 - Tin hẹn giờ / đang chờ mà trễ quá 12 giờ (vd daemon tắt lâu) thì bỏ, không gửi muộn.
 

@@ -17,7 +17,14 @@ import {
 import { getSendSettings } from "../storage/send-settings-store.js";
 import { blockReasonBeforeSend, gatherSendPolicyInput } from "./gather-send-policy-input.js";
 import { recordSendFailure } from "./non-friend-send-failure-guard.js";
+import { isNotSentNetworkError, shortRaw, ZaloNoMsgIdError } from "./outbox-send-failure-kinds.js";
+import { typeLikeAHuman, type TypingFn } from "./outbox-typing-like-a-human.js";
 import { evaluateSendPolicy, randomGapMs } from "./send-policy.js";
+
+export type { TypingFn };
+
+/** Kết quả một lần gửi: mã tin Zalo trả về; `raw` = phản hồi gốc, để ghi log khi thiếu mã tin */
+export type SendResult = { msgId: string | null; raw?: unknown };
 
 /**
  * Gửi một tin chữ; `mentions` = nhắc tên (@) trong tin vào nhóm (rỗng = tin chữ thường); `replyTo` = tin gốc được trả lời;
@@ -30,12 +37,11 @@ export type SendTextFn = (
   mentions: OutboxMention[],
   replyTo: OutboxReplyQuote | null,
   styles: OutboxTextStyle[],
-) => Promise<{ msgId: string | null }>;
+) => Promise<SendResult>;
 /** Gửi file (kèm chữ, nhắc tên, trả lời nếu có) - mục hàng đợi có `files` */
-export type SendFilesFn = (item: OutboxItem) => Promise<{ msgId: string | null }>;
+export type SendFilesFn = (item: OutboxItem) => Promise<SendResult>;
 /** Chuyển tiếp chữ của một tin bằng API chuyển tiếp của Zalo (tin chữ / link) */
-export type ForwardTextFn = (threadId: string, threadType: ThreadKind, text: string) => Promise<{ msgId: string | null }>;
-export type TypingFn = (threadId: string, threadType: ThreadKind) => Promise<void>;
+export type ForwardTextFn = (threadId: string, threadType: ThreadKind, text: string) => Promise<SendResult>;
 
 export type OutboxSenderDeps = {
   db: DatabaseSync;
@@ -62,20 +68,30 @@ const READ_ONLY_CHECK_MS = 10_000;
 /** Chờ dài nhất giữa hai lần kiểm, để tin mới / mở khóa có hiệu lực sớm */
 const MAX_WAIT_MS = 30_000;
 const BATCH_MIN_LATENESS_HOURS = 48;
-/** zca-js không đặt timeout cho request; "đang soạn" treo thì bỏ qua, không treo vòng gửi */
-const TYPING_TIMEOUT_MS = 10_000;
+/** Mạng chưa sẵn sàng (yêu cầu chưa rời máy): tạm dừng cả hàng đợi chừng này rồi gửi lại đúng tin đó */
+const NETWORK_RETRY_MS = 15_000;
+/**
+ * Máy vừa ngủ dậy: mạng / DNS chưa lên, kết nối Zalo cũ đã chết mà listener chưa biết (thường vài chục giây sau mới thấy rồi
+ * nối lại). Chờ chừng này cho ổn định rồi mới gửi tin đến hạn trong lúc ngủ.
+ */
+const WAKE_SETTLE_MS = 30_000;
+/** Bộ hẹn giờ của vòng gửi chạy trễ quá chừng này so với lịch = máy vừa ngủ (hoặc tiến trình bị treo) */
+const WAKE_LAG_MS = 60_000;
 
 /**
  * Vòng gửi của daemon - nơi DUY NHẤT gọi Zalo để gửi. Nick Chỉ đọc thì không đụng gì. Mỗi lượt lấy MỘT tin đã
  * duyệt tới hạn, kiểm cổng, gửi. Cài đặt đọc lại mỗi lượt (sửa trên dashboard là ăn ngay).
- * Lỗi gửi đầu tiên bật kill switch - nick chính không được thử lại mù quáng. Ngoại lệ: tin tới người chưa kết bạn hỏng
- * chỉ hỏng riêng tin đó, trừ khi nhiều người liền nhau cùng hỏng (`non-friend-send-failure-guard.ts`).
- * Không bao giờ gửi lại một tin đã gọi Zalo (kể cả khi hỏng): gửi hai lần trên
- * nick chính tệ hơn thiếu một tin.
+ * Lỗi gửi đầu tiên bật kill switch - nick chính không được thử lại mù quáng. Ngoại lệ:
+ * - lỗi mạng mà yêu cầu chưa rời máy (`outbox-send-failure-kinds.ts`): Zalo chưa nhận gì, trả tin về hàng đợi, chờ rồi gửi lại;
+ * - tin tới người chưa kết bạn hỏng chỉ hỏng riêng tin đó, trừ khi nhiều người liền nhau cùng hỏng
+ *   (`non-friend-send-failure-guard.ts`).
+ * Không bao giờ gửi lại một tin Zalo có thể đã nhận (kể cả khi hỏng): gửi hai lần trên nick chính tệ hơn thiếu một tin.
  */
 export class OutboxSender {
   /** Nhịp đã bốc cho tin LÔ kế tiếp */
   private batchGapMs: number;
+  /** Tạm dừng gửi tới mốc này (ms): vừa ngủ dậy, hoặc mạng chưa sẵn sàng */
+  private holdUntilMs = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
 
@@ -92,12 +108,19 @@ export class OutboxSender {
     return randomGapMs(s.batchMinGapSeconds, s.batchMaxGapSeconds, this.d.random);
   }
 
+  /** Máy vừa ngủ dậy: chưa gửi gì trong WAKE_SETTLE_MS tới */
+  holdAfterWake(): void {
+    this.holdUntilMs = Math.max(this.holdUntilMs, this.now().getTime() + WAKE_SETTLE_MS);
+  }
+
   /** Một lượt. Trả số ms nên chờ trước lượt sau. */
   async tick(): Promise<number> {
     const { db, env, log } = this.d;
     const now = this.now();
     const item = peekNextDue(db, now.toISOString());
     if (!item) return IDLE_CHECK_MS;
+    const holdMs = this.holdUntilMs - now.getTime();
+    if (holdMs > 0) return Math.min(holdMs, MAX_WAIT_MS);
     if (this.d.isReadOnly()) return READ_ONLY_CHECK_MS;
     if (!this.d.isListenerConnected()) return LISTENER_DOWN_CHECK_MS;
     const settings = getSendSettings(db, env);
@@ -130,7 +153,7 @@ export class OutboxSender {
     }
 
     if (!claimForSending(db, item.id, now.toISOString())) return 0;
-    await this.typeLikeAHuman(item);
+    await typeLikeAHuman(item, this.d.sendTyping, this.d.sleep ?? ((t: number) => new Promise<void>((r) => setTimeout(r, t))));
 
     const blocked = this.d.isReadOnly()
       ? "nick vừa chuyển sang Chỉ đọc"
@@ -141,11 +164,11 @@ export class OutboxSender {
       return 1_000;
     }
     if (item.mode === "batch") this.batchGapMs = this.newBatchGap();
-    await this.sendClaimed(item);
-    return 0;
+    return this.sendClaimed(item);
   }
 
-  private async sendClaimed(item: OutboxItem): Promise<void> {
+  /** Gửi mục đã giành; trả số ms nên chờ trước lượt sau */
+  private async sendClaimed(item: OutboxItem): Promise<number> {
     const { db, log } = this.d;
     try {
       // Chuyển tiếp chữ trơn: API chuyển tiếp của Zalo. Chữ có định dạng: gửi như tin thường kèm định dạng gốc, vì API chuyển
@@ -157,56 +180,55 @@ export class OutboxSender {
           : plainForward
             ? await this.d.forwardText(item.threadId, item.threadType, item.text)
             : await this.d.sendText(item.threadId, item.threadType, item.text, item.mentions, item.replyTo, item.styles);
-      if (!result.msgId) throw new Error("Zalo không trả msgId - không rõ tin đã tới chưa");
+      if (!result.msgId) throw new ZaloNoMsgIdError("tin này", result.raw);
       markSent(db, item.id, result.msgId);
       log.info({ id: item.id, threadId: item.threadId, msgId: result.msgId }, "Đã gửi tin trong hàng đợi");
+      return 0;
     } catch (err) {
+      // Yêu cầu chưa rời máy (mạng chưa lên): Zalo chưa nhận gì - trả tin về ĐẦU hàng (không dời riêng tin, để các tin sau
+      // không đi trước nó), tạm dừng cả hàng đợi rồi gửi lại
+      if (isNotSentNetworkError(err)) {
+        revertSendingToApproved(db, item.id);
+        this.holdUntilMs = this.now().getTime() + NETWORK_RETRY_MS;
+        log.warn({ id: item.id, err }, "Mạng chưa sẵn sàng, tin chưa rời máy - trả về hàng đợi, gửi lại sau ít giây");
+        return NETWORK_RETRY_MS;
+      }
       const message = err instanceof Error ? err.message : String(err);
+      const raw = err instanceof ZaloNoMsgIdError ? shortRaw(err.raw) : undefined;
       // Người chưa kết bạn không nhận tin chỉ hỏng riêng tin đó; còn lại (và nhiều người lạ hỏng liền) bật kill switch
       if (recordSendFailure(db, item, message).killed) {
-        log.error({ id: item.id, err }, "Gửi hỏng - đã BẬT kill switch, cần người dùng kiểm tra rồi mở lại");
+        log.error({ id: item.id, err, raw }, "Gửi hỏng - đã BẬT kill switch, cần người dùng kiểm tra rồi mở lại");
       } else {
-        log.warn({ id: item.id, err }, "Gửi tới người chưa kết bạn hỏng - chỉ đánh hỏng tin này");
+        log.warn({ id: item.id, err, raw }, "Gửi tới người chưa kết bạn hỏng - chỉ đánh hỏng tin này");
       }
+      return 0;
     }
   }
 
-  private sendFiles(item: OutboxItem): Promise<{ msgId: string | null }> {
+  private sendFiles(item: OutboxItem): Promise<SendResult> {
     if (!this.d.sendFiles) throw new Error("Daemon chưa hỗ trợ gửi file");
     return this.d.sendFiles(item);
   }
 
-  /** Báo "đang soạn" rồi chờ một lúc theo độ dài tin, như người gõ thật. Hỏng/treo thì bỏ qua. */
-  private async typeLikeAHuman(item: OutboxItem): Promise<void> {
-    // Chuyển tiếp không gõ chữ nào, như bấm Chia sẻ trên Zalo; tin người dùng tự gõ trên dashboard thì đã gõ thật rồi,
-    // đi ngay không giả "đang soạn"
-    if (!this.d.sendTyping || item.forwardOf !== null || item.files.length > 0 || item.createdBy === "dashboard") return;
-    const sleep = this.d.sleep ?? ((t: number) => new Promise<void>((r) => setTimeout(r, t)));
-    try {
-      await Promise.race([
-        this.d.sendTyping(item.threadId, item.threadType),
-        sleep(TYPING_TIMEOUT_MS).then(() => {
-          throw new Error("typing timeout");
-        }),
-      ]);
-    } catch {
-      return;
-    }
-    // Tin lẻ người dùng đang chờ thì gõ ngắn; tin lô thì như người gõ thật
-    const cap = item.mode === "single" ? 3_000 : 8_000;
-    await sleep(Math.min(cap, 1_000 + item.text.length * 50));
-  }
-
   start(): void {
+    // Đo độ trễ của chính bộ hẹn giờ (đồng hồ thật): máy ngủ thì lần chạy kế tiếp trễ cả giờ so với lịch
+    let expectedAt = Date.now() + 1_000;
     const loop = async () => {
       if (this.stopped) return;
+      const lagMs = Date.now() - expectedAt;
+      if (lagMs > WAKE_LAG_MS) {
+        this.holdAfterWake();
+        this.d.log.warn({ lagMinutes: Math.round(lagMs / 60_000) }, "Máy vừa ngủ dậy - chờ mạng ổn định rồi mới gửi");
+      }
       let delay = IDLE_CHECK_MS;
       try {
         delay = await this.tick();
       } catch (err) {
         this.d.log.error({ err }, "Vòng gửi gặp lỗi");
       }
-      if (!this.stopped) this.timer = setTimeout(loop, delay);
+      if (this.stopped) return;
+      expectedAt = Date.now() + delay;
+      this.timer = setTimeout(loop, delay);
     };
     this.timer = setTimeout(loop, 1_000);
   }

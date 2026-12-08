@@ -295,7 +295,15 @@ Cổng kiểm LÚC GỬI và kiểm lại ngay trước khi gọi Zalo:
 Lỗi gửi đầu tiên bật kill switch. Ngoại lệ (`outbox/non-friend-send-failure-guard.ts`): tin 1-1 tới người chưa kết bạn hỏng
 (họ không nhận tin người lạ, chặn mình...) chỉ đánh `failed` tin đó; 3 người chưa kết bạn khác nhau hỏng liền nhau (không có
 lần gửi được nào xen giữa) thì bật kill switch vì nhiều khả năng chính nick bị Zalo giới hạn nhắn người lạ. Mục `sending` bỏ dở
-thành `failed`, không tự gửi lại. Cài đặt gửi: mặc định `.env`, sửa trên dashboard lưu `meta.send_settings`.
+thành `failed`, không tự gửi lại.
+
+Phân loại lỗi (`outbox/outbox-send-failure-kinds.ts`): lỗi mạng mà yêu cầu chưa rời máy (mã `ENOTFOUND`, `EAI_AGAIN`,
+`ECONNREFUSED`, `ENETUNREACH`, `EHOSTUNREACH`, `ENETDOWN`, `UND_ERR_CONNECT_TIMEOUT` trong `cause` của lỗi fetch) và chưa phần
+nào của tin được gửi thì trả mục về `approved` (không dời riêng mục, để nó vẫn đứng đầu hàng), tạm dừng cả vòng gửi 15 giây rồi
+gửi lại - không hỏng, không khóa. Tin kèm file hỏng sau khi một phần đã đi thì là `PartlySentError` (không gửi lại). Zalo trả lời
+mà thiếu mã tin (`ZaloNoMsgIdError`, kể cả phần chữ sau ảnh / file) thì hỏng như lỗi thường, lời lỗi khuyên nghỉ trước khi mở
+khóa, phản hồi gốc ghi log. Vòng gửi tự đo độ trễ bộ hẹn giờ của mình: trễ hơn 60 giây so với lịch (máy vừa ngủ dậy) thì chờ
+30 giây rồi mới gửi, vì lúc đó mạng / DNS chưa lên và listener chưa biết kết nối cũ đã chết. Cài đặt gửi: mặc định `.env`, sửa trên dashboard lưu `meta.send_settings`.
 
 ### Tra số điện thoại (lookup_phones)
 

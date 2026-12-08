@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 
 /**
  * Kill switch bền trong DB: bật là dừng MỌI lần gửi tới khi người dùng mở lại
- * (dashboard, CLI). Daemon tự bật khi gặp lỗi gửi đầu tiên. MCP không chạm vào.
+ * (dashboard, CLI). Daemon tự bật khi gặp lỗi gửi đầu tiên (trừ lỗi mạng mà tin chưa rời máy: gửi lại). MCP không chạm vào.
  */
 export type KillSwitchState = { killed: boolean; reason: string | null; changedAt: string };
 

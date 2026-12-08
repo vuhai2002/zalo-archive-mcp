@@ -34,7 +34,8 @@ export function startOutboxSender(d: {
       // Có nhắc tên (@) thì gửi kèm danh sách nhắc - Zalo mới tô xanh và báo cho người được nhắc; trả lời tin thì kèm tin gốc;
       // có định dạng thì kèm định dạng
       const res = await api.sendMessage(toZaloMessage(text, mentions, replyTo, styles), threadId, toZaloType(type));
-      return { msgId: res.message?.msgId !== undefined ? String(res.message.msgId) : null };
+      const msgId = res.message?.msgId;
+      return { msgId: msgId !== undefined && msgId !== null ? String(msgId) : null, raw: res };
     },
     // Gửi file theo thứ tự như gửi tay: chùm ảnh, rồi file khác, rồi tin chữ SAU CÙNG (nhắc tên + trả lời đi cùng phần chữ).
     // Mp4 thành video xem trước; không dựng được ảnh bìa / khung hình thì thành thẻ file (ghi log lý do)
@@ -53,7 +54,10 @@ export function startOutboxSender(d: {
           }),
       );
     },
-    forwardText: async (threadId, type, text) => forwardedMsgId(await api.forwardMessage({ message: text }, [threadId], toZaloType(type))),
+    forwardText: async (threadId, type, text) => {
+      const res = await api.forwardMessage({ message: text }, [threadId], toZaloType(type));
+      return { ...forwardedMsgId(res), raw: res };
+    },
     sendTyping: async (threadId, type) => {
       await api.sendTypingEvent(threadId, toZaloType(type));
     },
