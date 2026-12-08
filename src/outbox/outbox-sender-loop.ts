@@ -15,6 +15,7 @@ import {
   type OutboxTextStyle,
 } from "../storage/outbox-store.js";
 import { getSendSettings } from "../storage/send-settings-store.js";
+import type { ForwardPhotoFn } from "../zalo/zca-forward-photo-by-renew-link-api.js";
 import type { ForwardManyFn } from "../zalo/zca-forward-to-many-api.js";
 import { blockReasonBeforeSend, gatherSendPolicyInput } from "./gather-send-policy-input.js";
 import { sendFanoutPart } from "./outbox-fanout-sender.js";
@@ -55,6 +56,8 @@ export type OutboxSenderDeps = {
   sendFiles?: SendFilesFn;
   /** Chuyển tiếp một nội dung tới nhiều nơi trong một lần gọi (như Chia sẻ của Zalo); không có thì gửi từng nơi */
   forwardMany?: ForwardManyFn;
+  /** Chuyển tiếp một ảnh không tải lên lại (Zalo cấp link mới cho nơi nhận); không có thì tải ảnh từ kho lên */
+  forwardPhoto?: ForwardPhotoFn;
   sendTyping?: TypingFn;
   /** Không gửi khi listener đang rớt: không thấy được tin dội về, và trạng thái phiên chưa rõ */
   isListenerConnected: () => boolean;
@@ -182,6 +185,7 @@ export class OutboxSender {
       db,
       log,
       forwardMany: this.d.forwardMany,
+      forwardPhoto: this.d.forwardPhoto,
       // Đã thử API chuyển tiếp nhiều nơi mà nơi này bị từ chối thì gửi lại thành tin thường; không có API đó thì gửi như trước
       sendOne: (one) => sendOneClaimedItem(one, this.oneDeps(), !this.d.forwardMany),
       holdForNetwork: () => this.holdForNetwork(),

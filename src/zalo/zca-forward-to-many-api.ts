@@ -14,7 +14,8 @@ export type ForwardManyRequest = {
 /** Kết quả theo từng nơi; nơi Zalo không nhắc tới trong câu trả lời thì không có trong Map */
 export type ForwardManyFn = (req: ForwardManyRequest) => Promise<Map<string, ForwardTargetResult>>;
 
-type CustomApiArgs = {
+/** Thứ zca-js đưa cho một API gắn thêm qua `api.custom` */
+export type CustomApiArgs<P> = {
   ctx: { imei: string; loginInfo?: { zpw_service_map_v3?: Record<string, string[]> } };
   utils: {
     encodeAES: (data: string) => string | null;
@@ -22,13 +23,14 @@ type CustomApiArgs = {
     request: (url: string, init?: RequestInit) => Promise<Response>;
     resolve: (response: Response) => Promise<unknown>;
   };
-  props: ForwardManyRequest & { clientIds: string[] };
+  props: P;
 };
+type ForwardManyProps = ForwardManyRequest & { clientIds: string[] };
 type ForwardManyData = { success?: Array<{ clientId?: unknown; msgId?: unknown }>; fail?: Array<{ clientId?: unknown; error_code?: unknown }> };
 
 /** Mã phía máy (clientId) riêng cho từng nơi, tăng dần, không trùng giữa các lượt liền nhau */
 let lastClientId = 0;
-function nextClientId(): string {
+export function nextClientId(): string {
   lastClientId = Math.max(Date.now(), lastClientId + 1);
   return String(lastClientId);
 }
@@ -43,7 +45,7 @@ function nextClientId(): string {
  */
 export function installForwardToManyApi(api: API): ForwardManyFn {
   const a = api as unknown as Record<string, unknown> & {
-    custom: (name: string, fn: (args: CustomApiArgs) => Promise<unknown>) => void;
+    custom: (name: string, fn: (args: CustomApiArgs<ForwardManyProps>) => Promise<unknown>) => void;
     zpwServiceMap?: Record<string, string[]>;
   };
   // `api.custom` tạo property không ghi đè được: mỗi instance chỉ gắn một lần
@@ -62,7 +64,7 @@ export function installForwardToManyApi(api: API): ForwardManyFn {
       return utils.resolve(await utils.request(url, { method: "POST", body: new URLSearchParams({ params: encrypted }) }));
     });
   }
-  const call = a.forwardToManyLikeShareDialog as (props: CustomApiArgs["props"]) => Promise<unknown>;
+  const call = a.forwardToManyLikeShareDialog as (props: ForwardManyProps) => Promise<unknown>;
 
   return async (req) => {
     const clientIds = req.threadIds.map(() => nextClientId());

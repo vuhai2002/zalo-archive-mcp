@@ -1,59 +1,63 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { OutboxItem } from "../storage/outbox-store.js";
+import type { ForwardPhotoSource } from "../zalo/zca-forward-photo-by-renew-link-api.js";
 
 /**
- * Nội dung một mục chuyển tiếp gửi được bằng API chuyển tiếp nhiều nơi của Zalo (zca-forward-to-many-api.ts), hoặc null =
- * gửi kiểu thường (tin chữ / tải file lên) tới từng nơi.
+ * Nội dung một mục chuyển tiếp gửi được bằng API chuyển tiếp của Zalo, hoặc null = gửi kiểu thường (tin chữ / tải file từ kho
+ * lên) tới từng nơi. Đo trên Zalo Web 2026-12-08:
  *
- * - Chữ trơn (không định dạng, không nhắc tên, không trả lời): `msgType` "1", `msgInfo` = `{ message }` - đúng như Zalo Web
- *   gửi (đo 2026-12-08).
- * - Ảnh / video / file / gif / hình vẽ: Zalo không tải file lên lại mà gửi thông tin của tin gốc đã nằm trên máy chủ Zalo (đọc
- *   từ mã Zalo Web). Mã loại theo bảng của zca-js; dạng `msgInfo` (dữ liệu `content` của tin gốc) CHƯA đo được vì lần thử
- *   chuyển tiếp ảnh trên Zalo Web bị lỗi, nên đường này TẮT cho tới khi thử trên nick phụ: mục ảnh / file vẫn tải file từ kho
- *   lên như trước. Chùm nhiều ảnh luôn đi kiểu thường để vẫn thành một chùm.
+ * - `many` - chữ trơn (không định dạng, không nhắc tên, không trả lời): một lần gọi cho nhiều nơi, `msgType` "1", `msgInfo` =
+ *   `{ message }` (zca-forward-to-many-api.ts).
+ * - `photo` - MỘT ảnh lẻ của tin gốc: Zalo không tải ảnh lên lại mà cấp link mới cho từng nơi nhận rồi chuyển tiếp
+ *   (zca-forward-photo-by-renew-link-api.ts). Lấy link + kích thước từ `content` của tin gốc trong kho; link gốc hết hạn thì
+ *   Zalo từ chối cấp link, vòng gửi tự quay về tải ảnh từ kho lên.
+ *
+ * Chùm nhiều ảnh (để vẫn thành một chùm), video, file, gif, hình vẽ: luôn gửi kiểu thường.
  */
-export const ZALO_MEDIA_FORWARD_ENABLED = false;
+export type ZaloForwardContent =
+  | { kind: "many"; msgType: string; msgInfo: Record<string, unknown> }
+  | { kind: "photo"; photo: ForwardPhotoSource };
 
 const TEXT_MSG_TYPE = "1";
-/** Loại tin trong kho -> mã loại tin Zalo (bảng `getClientMessageType` của zca-js) */
-const MEDIA_MSG_TYPES: Record<string, string> = {
-  "chat.photo": "32",
-  "chat.doodle": "37",
-  "chat.video.msg": "44",
-  "share.file": "46",
-  "chat.gif": "49",
-};
-/** Trường chùm ảnh trong `content.params`: ảnh chuyển tiếp lẻ thì bỏ, như Zalo Web làm */
-const ALBUM_PARAMS = ["group_layout_id", "id_in_group", "is_group_layout", "total_item_in_group"];
+const PHOTO_MSG_TYPE = "chat.photo";
 
-export type ZaloForwardContent = { msgType: string; msgInfo: Record<string, unknown> };
-
-export function zaloForwardContentOf(db: DatabaseSync, item: OutboxItem, mediaEnabled = ZALO_MEDIA_FORWARD_ENABLED): ZaloForwardContent | null {
+export function zaloForwardContentOf(db: DatabaseSync, item: OutboxItem): ZaloForwardContent | null {
   const plain = item.styles.length === 0 && item.mentions.length === 0 && item.replyTo === null;
-  if (item.files.length === 0) return plain && item.text.trim() ? { msgType: TEXT_MSG_TYPE, msgInfo: { message: item.text } } : null;
-  if (!mediaEnabled || item.files.length !== 1 || item.forwardOf === null || item.text.trim()) return null;
+  if (item.files.length === 0) return plain && item.text.trim() ? { kind: "many", msgType: TEXT_MSG_TYPE, msgInfo: { message: item.text } } : null;
+  if (item.files.length !== 1 || item.forwardOf === null || item.text.trim()) return null;
   const row = db.prepare("SELECT msg_type, raw_json FROM messages WHERE id = ?").get(item.forwardOf) as
     | { msg_type: string; raw_json: string | null }
     | undefined;
-  const msgType = row ? MEDIA_MSG_TYPES[row.msg_type] : undefined;
-  if (!row?.raw_json || !msgType) return null;
-  let content: unknown;
-  try {
-    content = (JSON.parse(row.raw_json) as { content?: unknown }).content;
-  } catch {
-    return null;
-  }
-  if (!content || typeof content !== "object" || Array.isArray(content)) return null;
-  return { msgType, msgInfo: withoutAlbumParams(content as Record<string, unknown>) };
+  if (row?.msg_type !== PHOTO_MSG_TYPE || !row.raw_json) return null;
+  const photo = photoSourceOf(row.raw_json);
+  return photo ? { kind: "photo", photo } : null;
 }
 
-function withoutAlbumParams(content: Record<string, unknown>): Record<string, unknown> {
-  if (typeof content.params !== "string") return content;
+const httpsUrl = (v: unknown): string => (typeof v === "string" && v.startsWith("https://") ? v : "");
+/** Số dương (Zalo có lúc trả số dưới dạng chuỗi) */
+const positive = (v: unknown): number | null => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/**
+ * Ảnh trong dữ liệu gốc của tin: `content.href` (link thường), `content.thumb` (ảnh nhỏ), `content.params` là chuỗi JSON có
+ * `hd`, `width`, `height`, `hdSize`. Như Zalo Web: link chính là bản HD nếu có. Thiếu link hay kích thước thì trả null.
+ */
+function photoSourceOf(rawJson: string): ForwardPhotoSource | null {
   try {
-    const params = JSON.parse(content.params) as Record<string, unknown>;
-    for (const k of ALBUM_PARAMS) delete params[k];
-    return { ...content, params: JSON.stringify(params) };
+    const content = (JSON.parse(rawJson) as { content?: Record<string, unknown> }).content;
+    if (!content || typeof content !== "object") return null;
+    const params = (typeof content.params === "string" ? JSON.parse(content.params) : {}) as Record<string, unknown>;
+    const href = httpsUrl(content.href);
+    const hdUrl = httpsUrl(params.hd);
+    const oriUrl = hdUrl || href;
+    const thumbUrl = httpsUrl(content.thumb) || href;
+    const width = positive(params.width);
+    const height = positive(params.height);
+    if (!oriUrl || !thumbUrl || width === null || height === null) return null;
+    return { oriUrl, thumbUrl, hdUrl, width, height, hdSize: positive(params.hdSize) };
   } catch {
-    return content;
+    return null;
   }
 }

@@ -13,28 +13,44 @@ const photoFile = { path: "C:/kho/a.jpg", name: "a.jpg", size: 1, kind: "image" 
 
 describe("nội dung gửi bằng API chuyển tiếp của Zalo", () => {
   const db = openArchiveDatabase(":memory:");
-  const params = JSON.stringify({ width: 640, height: 480, is_group_layout: 1, group_layout_id: "chum-de-1", id_in_group: 0, total_item_in_group: 2 });
-  upsertMessage(db, sampleMessage({ msgId: "p1", msgType: "chat.photo", text: "", rawJson: JSON.stringify({ content: { href: "https://f1.zdn.vn/a.jpg", params } }) }), {
-    source: "live",
-    receivedAt: "2026-03-10T07:00:00.000Z",
-  });
-  const photoId = (db.prepare("SELECT id FROM messages WHERE msg_id = 'p1'").get() as { id: number }).id;
+  const add = (msgId: string, msgType: string, content: Record<string, unknown>): number => {
+    upsertMessage(db, sampleMessage({ msgId, msgType, text: "", rawJson: JSON.stringify({ content }) }), { source: "live", receivedAt: "2026-03-10T07:00:00.000Z" });
+    return (db.prepare("SELECT id FROM messages WHERE msg_id = ?").get(msgId) as { id: number }).id;
+  };
+  const params = JSON.stringify({ width: 640, height: 480, hd: "https://f1.zdn.vn/a-hd.jpg", hdSize: "2000" });
+  const photoId = add("p1", "chat.photo", { href: "https://f1.zdn.vn/a.jpg", thumb: "https://f1.zdn.vn/a-nho.jpg", params });
 
   it("chữ trơn: loại 1, { message }; chữ có định dạng / nhắc tên / trả lời: gửi kiểu thường", () => {
-    assert.deepEqual(zaloForwardContentOf(db, item({ text: "Dê con kêu be be" })), { msgType: "1", msgInfo: { message: "Dê con kêu be be" } });
+    assert.deepEqual(zaloForwardContentOf(db, item({ text: "Dê con kêu be be" })), { kind: "many", msgType: "1", msgInfo: { message: "Dê con kêu be be" } });
     assert.equal(zaloForwardContentOf(db, item({ text: "x", styles: [{ start: 0, len: 1, st: "b" }] })), null);
     assert.equal(zaloForwardContentOf(db, item({ text: "@Lan", mentions: [{ uid: "u-lan", pos: 0, len: 4 }] })), null);
     assert.equal(zaloForwardContentOf(db, item({ text: "  " })), null);
   });
 
-  it("ảnh: đang tắt thì gửi kiểu thường; bật thì loại 32, dữ liệu tin gốc, bỏ thông tin chùm; chùm nhiều ảnh luôn kiểu thường", () => {
-    const one = item({ files: [photoFile], forwardOf: photoId });
-    assert.equal(zaloForwardContentOf(db, one), null);
-    const c = zaloForwardContentOf(db, one, true);
-    assert.equal(c?.msgType, "32");
-    assert.equal(c?.msgInfo.href, "https://f1.zdn.vn/a.jpg");
-    assert.deepEqual(JSON.parse(String(c?.msgInfo.params)), { width: 640, height: 480 });
-    assert.equal(zaloForwardContentOf(db, item({ files: [photoFile, photoFile], forwardOf: photoId }), true), null);
+  it("một ảnh lẻ: link + kích thước của tin gốc, link chính là bản HD; không có bản HD thì dùng link thường", () => {
+    assert.deepEqual(zaloForwardContentOf(db, item({ files: [photoFile], forwardOf: photoId })), {
+      kind: "photo",
+      photo: { oriUrl: "https://f1.zdn.vn/a-hd.jpg", thumbUrl: "https://f1.zdn.vn/a-nho.jpg", hdUrl: "https://f1.zdn.vn/a-hd.jpg", width: 640, height: 480, hdSize: 2000 },
+    });
+    const plainId = add("p2", "chat.photo", { href: "https://f1.zdn.vn/b.jpg", params: JSON.stringify({ width: 100, height: 50 }) });
+    assert.deepEqual(zaloForwardContentOf(db, item({ files: [photoFile], forwardOf: plainId })), {
+      kind: "photo",
+      photo: { oriUrl: "https://f1.zdn.vn/b.jpg", thumbUrl: "https://f1.zdn.vn/b.jpg", hdUrl: "", width: 100, height: 50, hdSize: null },
+    });
+  });
+
+  it("gửi kiểu thường: chùm nhiều ảnh, ảnh kèm chữ, video / file, ảnh thiếu link hay kích thước, dữ liệu gốc hỏng", () => {
+    assert.equal(zaloForwardContentOf(db, item({ files: [photoFile, photoFile], forwardOf: photoId })), null);
+    assert.equal(zaloForwardContentOf(db, item({ files: [photoFile], forwardOf: photoId, text: "Dê con kêu be be" })), null);
+    assert.equal(zaloForwardContentOf(db, item({ files: [photoFile], forwardOf: null })), null);
+    const videoId = add("v1", "chat.video.msg", { href: "https://f1.zdn.vn/v.mp4", thumb: "https://f1.zdn.vn/v.jpg", params });
+    assert.equal(zaloForwardContentOf(db, item({ files: [photoFile], forwardOf: videoId })), null);
+    const noSizeId = add("p3", "chat.photo", { href: "https://f1.zdn.vn/c.jpg", params: "{}" });
+    assert.equal(zaloForwardContentOf(db, item({ files: [photoFile], forwardOf: noSizeId })), null);
+    const noLinkId = add("p4", "chat.photo", { href: "c.jpg", params });
+    assert.equal(zaloForwardContentOf(db, item({ files: [photoFile], forwardOf: noLinkId })), null);
+    const brokenId = add("p5", "chat.photo", { href: "https://f1.zdn.vn/d.jpg", params: "{hỏng" });
+    assert.equal(zaloForwardContentOf(db, item({ files: [photoFile], forwardOf: brokenId })), null);
   });
 });
 

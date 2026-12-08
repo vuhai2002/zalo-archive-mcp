@@ -252,4 +252,7 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   ảnh đi ngay sau ảnh. Trước đây mọi ảnh / file đi trước rồi mới tới chữ.
 - Chuyển tiếp tới nhiều nơi gửi như hộp Chia sẻ của Zalo: mỗi tin gửi tới mọi nơi trong một lượt (chữ trơn qua API chuyển tiếp
   nhiều nơi của Zalo, tối đa 100 nơi một lần), tin sau chỉ đi khi tin trước xong ở mọi nơi. Nơi Zalo từ chối thì gửi lại một lần
-  thành tin thường. Ảnh / video / file vẫn tải từ kho lên như trước cho tới khi cách chuyển tiếp ảnh của Zalo được thử xong.
+  thành tin thường.
+- Chuyển tiếp một ảnh lẻ không còn tải ảnh lên lại cho từng nơi: kho làm như Zalo, xin Zalo cấp link ảnh mới cho nơi nhận rồi
+  chuyển tiếp, nên nhanh và nhẹ hơn nhiều khi gửi tới nhiều nơi. Link ảnh gốc đã hết hạn thì tự quay về tải ảnh từ kho lên.
+  Chùm nhiều ảnh, video, file vẫn tải từ kho lên.

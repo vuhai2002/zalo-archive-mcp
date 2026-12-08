@@ -115,21 +115,21 @@ export function startArchiveDaemon(d: DaemonDeps): ArchiveHandle {
   });
 
 
+  // Link Zalo hẹn trả sau qua WebSocket: dùng cho cả việc xin lại link media hết hạn lẫn chuyển tiếp ảnh không tải lên lại
+  const renewLog = log.child({ part: "media-renew" });
+  const replies = new RenewLinkReplyWaiter();
+  stops.push(
+    attachRenewLinkListener(
+      api,
+      (results) => {
+        const matched = replies.deliver(results);
+        renewLog.info({ results: results.length, matched, keys: results.map((r) => r.key.slice(0, 120)) }, "Zalo trả link qua WebSocket");
+      },
+      (err) => renewLog.warn({ err }, "Không đọc được sự kiện renew_link"),
+    ),
+  );
+
   if (env.MEDIA_DOWNLOAD_ENABLED) {
-    const renewLog = log.child({ part: "media-renew" });
-    const replies = new RenewLinkReplyWaiter();
-    if (env.MEDIA_RENEW_ENABLED) {
-      stops.push(
-        attachRenewLinkListener(
-          api,
-          (results) => {
-            const matched = replies.deliver(results);
-            renewLog.info({ results: results.length, matched, keys: results.map((r) => r.key.slice(0, 120)) }, "Zalo trả link qua WebSocket");
-          },
-          (err) => renewLog.warn({ err }, "Không đọc được sự kiện renew_link"),
-        ),
-      );
-    }
     const renewer = env.MEDIA_RENEW_ENABLED
       ? new MediaLinkRenewer({
           db,
@@ -164,7 +164,7 @@ export function startArchiveDaemon(d: DaemonDeps): ArchiveHandle {
     stops.push(() => media.stop());
   }
 
-  stops.push(startOutboxSender({ api, db, env, log, isListenerConnected: listener.isConnected, isReadOnly: d.isReadOnly }));
+  stops.push(startOutboxSender({ api, db, env, log, renewLinkReplies: replies, isListenerConnected: listener.isConnected, isReadOnly: d.isReadOnly }));
   // Tra số điện thoại Claude xếp qua lookup_phones (nhịp + trần ngày + khung giờ lô)
   stops.push(startPhoneLookupLoop({ api, db, env, log, isReadOnly: d.isReadOnly, isListenerConnected: listener.isConnected }));
 

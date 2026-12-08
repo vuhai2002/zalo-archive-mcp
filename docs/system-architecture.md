@@ -193,9 +193,13 @@ Thao tác trên một tin ở dashboard (rê chuột: Trả lời, Chia sẻ, Th
   clientId riêng để ghép mã tin) như hộp Chia sẻ của Zalo Web (đo 2026-12-08: `msgType` "1", `msgInfo` = `{ message }`).
   Nơi Zalo từ chối (hoặc cả lần gọi bị Zalo trả mã lỗi) gửi lại một lần thành tin thường; Zalo không nhắc tới nơi nào thì
   nơi đó hỏng + khóa; lỗi mạng chưa rời máy thì cả lượt về hàng đợi. Chữ có định dạng, chùm ảnh: gửi từng nơi kiểu thường,
-  cách 1 giây. Ảnh / video / file lẻ: Zalo chuyển tiếp bằng thông tin tin gốc trên máy chủ (không tải lại), dựng sẵn trong
-  `outbox/outbox-zalo-forward-content.ts` nhưng TẮT (`ZALO_MEDIA_FORWARD_ENABLED`) tới khi đo được dạng `msgInfo` trên
-  nick phụ; trong lúc đó tải file từ kho lên như trước.
+  cách 1 giây. Một ảnh lẻ (`outbox/outbox-zalo-forward-content.ts` đọc link + kích thước từ dữ liệu gốc của tin) đi như
+  Zalo Web (đo 2026-12-08), không tải ảnh lên lại, lần lượt từng nơi (`zalo/zca-forward-photo-by-renew-link-api.ts`):
+  xin Zalo cấp link ảnh mới cho nơi nhận (`/api/message/renewlink`, cùng lệnh + cùng kênh nhận link trả sau qua WS với việc
+  xin lại link media hết hạn), rồi gửi `/api/message/forward` / `/api/group/forward` (`msgType` 2) kèm link mới. Zalo
+  không cấp được link (link gốc hết hạn, hết giờ chờ) thì nơi đó và các nơi còn lại tải ảnh từ kho lên như trước; Zalo trả
+  mã lỗi cho lệnh chuyển tiếp thì riêng nơi đó tải ảnh lên; báo xong mà thiếu mã tin thì hỏng + khóa. Chùm nhiều ảnh, video,
+  file: vẫn tải từ kho lên.
 - **Thả cảm xúc**: nút Thích ở góc bong bóng (rê vào hiện 6 cảm xúc nhanh) -> `POST /api/messages/:id/react`, hoặc lệnh MCP
   `react_to_message` (cùng luật trong `outbox/request-message-reaction.ts`, MCP kiểm daemon sẵn sàng trước) -> ghi
   `reaction_requests` (migration 29) rồi chờ tối đa 8 giây; `outbox/reaction-sender-loop.ts` trong daemon (nửa giây một

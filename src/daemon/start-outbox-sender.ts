@@ -7,6 +7,8 @@ import { sendFilesThenText } from "../outbox/outbox-zalo-attachments.js";
 import { forwardedMsgId, toZaloMessage } from "../outbox/outbox-zalo-message-content.js";
 import { sendVideoWithPreview } from "../outbox/outbox-zalo-video-preview.js";
 import { makeWindowsVideoPoster } from "../shared/windows-video-poster-image.js";
+import type { RenewLinkReplyWaiter } from "../zalo/renew-link-control-listener.js";
+import { installForwardPhotoApi } from "../zalo/zca-forward-photo-by-renew-link-api.js";
 import { installForwardToManyApi } from "../zalo/zca-forward-to-many-api.js";
 
 const toZaloType = (t: "user" | "group") => (t === "group" ? ThreadType.Group : ThreadType.User);
@@ -20,6 +22,8 @@ export function startOutboxSender(d: {
   db: DatabaseSync;
   env: AppEnv;
   log: Logger;
+  /** Nơi nhận link ảnh mới Zalo hẹn trả qua WebSocket (daemon nghe một chỗ, dùng chung với việc xin lại link media) */
+  renewLinkReplies: RenewLinkReplyWaiter;
   isListenerConnected: () => boolean;
   isReadOnly: () => boolean;
 }): () => void {
@@ -57,6 +61,8 @@ export function startOutboxSender(d: {
     },
     // Chuyển tiếp tới nhiều nơi: một lần gọi cho mọi nơi như hộp Chia sẻ của Zalo
     forwardMany: installForwardToManyApi(api),
+    // Chuyển tiếp một ảnh lẻ: Zalo cấp link mới cho từng nơi nhận, không tải ảnh lên lại
+    forwardPhoto: installForwardPhotoApi(api, d.renewLinkReplies),
     forwardText: async (threadId, type, text) => {
       const res = await api.forwardMessage({ message: text }, [threadId], toZaloType(type));
       return { ...forwardedMsgId(res), raw: res };

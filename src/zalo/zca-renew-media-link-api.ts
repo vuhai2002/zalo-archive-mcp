@@ -6,7 +6,9 @@ export type RenewMediaLinkInput = {
   /** Loại media của renewlink: 1 file, 2 ảnh, 5 video (`renewableMediaType`) */
   mediaType: number;
   /** Thông tin media dựng từ tin gốc (`renewMsgInfoFromRawJson`) */
-  msgInfo: Record<string, string | number>;
+  msgInfo: Record<string, string | number | null>;
+  /** Mã phía máy của lệnh; chuyển tiếp ảnh dùng chung một mã cho lệnh xin link và lệnh chuyển tiếp như Zalo Web. Bỏ trống = mã mới */
+  clientId?: string;
 };
 
 type CustomApiArgs = {
@@ -39,7 +41,7 @@ export function installRenewMediaLinkApi(api: API): (input: RenewMediaLinkInput)
         toId: props.threadId,
         msgType: props.mediaType,
         msgInfo: JSON.stringify({ ...props.msgInfo, isE2EE: 0, isOriginal: 0 }),
-        clientId: String(Date.now()),
+        clientId: props.clientId ?? String(Date.now()),
         imei: ctx.imei,
         isGroup: props.isGroup ? 1 : 0,
       };
