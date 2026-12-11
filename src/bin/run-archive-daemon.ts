@@ -22,8 +22,25 @@ fs.mkdirSync(dataDir, { recursive: true });
 const log = createLogger({ name: "daemon", level: env.LOG_LEVEL, logFile: path.join(dataDir, "logs", "daemon.log") });
 const version = appVersion();
 
+/**
+ * Lỗi làm daemon không chạy được: ghi vào file log rồi mới thoát. Daemon chạy ẩn (tự chạy khi đăng nhập Windows) không có
+ * cửa sổ nào hiện lỗi, nên thiếu dòng này thì dashboard chỉ báo không kết nối được mà log không có gì để tra.
+ */
+const exitWithLoggedError = (err: unknown, msg: string): Promise<never> => {
+  log.fatal({ err }, msg);
+  // File log ghi không đồng bộ và lúc mới chạy có khi chưa mở xong (gọi flush lúc đó là lỗi): chờ một nhịp cho nó ghi xong
+  setTimeout(() => process.exit(1), 1_500);
+  return new Promise<never>(() => {});
+};
+process.on("uncaughtException", (err) => void exitWithLoggedError(err, "Daemon gặp lỗi không bắt được - dừng"));
+
 // MỘT daemon cho cả thư mục data: hai daemon sẽ chạy hai listener cho cùng một nick
-const releaseLock = acquireSingleInstanceLock(path.join(dataDir, "daemon.lock"));
+let releaseLock: () => void;
+try {
+  releaseLock = acquireSingleInstanceLock(path.join(dataDir, "daemon.lock"));
+} catch (err) {
+  await exitWithLoggedError(err, "Daemon không khởi động: không lấy được khóa một daemon");
+}
 
 const { secrets, created, legacyMismatch } = loadOrCreateAppSecrets(dataDir, env.CREDENTIALS_ENCRYPTION_KEY);
 if (created) log.info("Đã tạo khóa mã hóa của app (data/app-secrets.json) - đừng xóa file này, sẽ mất cookie đã lưu");

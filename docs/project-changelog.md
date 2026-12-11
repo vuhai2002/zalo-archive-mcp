@@ -264,3 +264,10 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
 - Các lệnh gửi của MCP (`send_message`, `schedule_message`, `draft_message`, `send_file`) nhắc được cả nhóm như chọn "Báo cho cả
   nhóm" của Zalo: viết `@All` trong tin và khai báo `{ user_id: "all", text: "@All" }` trong `mentions`. Mỗi tin một lần, vẫn nhắc
   thêm từng người trong cùng tin được.
+
+## 2026-12-11: kho tự chạy lại sau khi bật máy
+
+- Sau khi tắt / bật máy, daemon tự chạy có lúc không lên: file khóa của lần chạy trước còn lại, Windows cấp lại đúng số tiến
+  trình đó cho chương trình khác, daemon tưởng đã có daemon đang chạy nên thoát. Giờ khóa ghi trước lần bật máy hiện tại được
+  coi là khóa cũ; `pnpm stop` / `pnpm restart-daemon` cũng không còn có thể tắt nhầm chương trình khác.
+- Lỗi làm daemon không chạy được được ghi vào `daemon.log` trước khi thoát (trước đây daemon chạy ẩn thoát mà log trống).

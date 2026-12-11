@@ -475,6 +475,8 @@ Hai đường để khoảng không nghe không bị "chưa rõ":
   "NOT_AUTHENTICATED" lúc vừa mở máy, Zalo PC khởi động cùng lúc. Dashboard hiện mã đóng + giờ tự nối lại
   và nút "Nối lại ngay" (`POST /api/session/reconnect`). Kết nối đóng giữa lượt lấy bù thì giữ nguyên mốc
   (trang không về vì mất kết nối, không phải Zalo chê mốc) và lần nối sau xin lại ngay.
-- Một daemon mỗi thư mục `data/` (file khóa pid `data/daemon.lock`), một listener mỗi lúc.
+- Một daemon mỗi thư mục `data/` (file khóa pid `data/daemon.lock`), một listener mỗi lúc. Khóa ghi trước lần bật máy hiện tại
+  là khóa cũ (Windows dùng lại số tiến trình sau khi bật máy), kể cả khi số đó đang là của chương trình khác. Lỗi làm daemon
+  không chạy được (kể cả không lấy được khóa) được ghi vào `daemon.log` trước khi thoát.
 - Không bắt người dùng sửa `.env`: mọi thứ cần để dùng (mật khẩu, nick, khóa) làm trên dashboard
   hoặc tự sinh; `.env` chỉ còn các núm vận hành có mặc định.
