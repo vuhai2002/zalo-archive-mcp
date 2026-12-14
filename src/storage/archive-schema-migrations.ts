@@ -520,4 +520,21 @@ export const ARCHIVE_MIGRATIONS: readonly string[] = [
   ALTER TABLE outbox ADD COLUMN part_no INTEGER;
   CREATE INDEX outbox_batch_parts ON outbox (batch_id, thread_id, part_no);
   `,
+  // 38: việc bình chọn nhóm người dùng yêu cầu (MCP / dashboard): tạo, bình chọn, thêm phương án, khóa, chia sẻ. Nơi yêu cầu
+  // chỉ GHI; daemon (nơi duy nhất gọi Zalo) làm rồi ghi kết quả (chi tiết bình chọn Zalo trả) hoặc lỗi
+  `
+  CREATE TABLE poll_requests (
+    id           INTEGER PRIMARY KEY,
+    action       TEXT NOT NULL CHECK (action IN ('create', 'vote', 'add_options', 'lock', 'share')),
+    group_id     TEXT NOT NULL,
+    poll_id      TEXT,
+    payload_json TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    requested_at TEXT NOT NULL,
+    done_at      TEXT,
+    result_json  TEXT,
+    error        TEXT
+  );
+  CREATE INDEX poll_requests_pending ON poll_requests (id) WHERE done_at IS NULL AND error IS NULL;
+  `,
 ];

@@ -25,6 +25,7 @@ import type { Logger } from "pino";
 import type { FolderPicker } from "../shared/windows-folder-picker-dialog.js";
 import type { RevealFileInFolder } from "../shared/windows-reveal-file-in-explorer.js";
 import { zaloPcMediaRoutes } from "./routes/zalo-pc-media-routes.js";
+import { pollActionRoutes } from "./routes/poll-action-routes.js";
 import { pollDetailRoute } from "./routes/poll-detail-route.js";
 import { zaloLabelRoute } from "./routes/zalo-label-route.js";
 import { createWebBuildIdReader } from "./web-build-id.js";
@@ -59,6 +60,7 @@ function accountScopedApi(ctx: DashboardContext): Hono {
   api.route("/", attachmentRetryRoute(ctx));
   api.route("/", zaloPcMediaRoutes(ctx));
   api.route("/", pollDetailRoute(ctx));
+  api.route("/", pollActionRoutes(ctx));
   api.route("/", zaloLabelRoute(ctx));
   // Route /api lạ phải 404 JSON, không rơi xuống trang SPA bên dưới
   api.all("*", (c) => c.json({ error: "Không có route này" }, 404));

@@ -19,7 +19,7 @@ export type ThreadKind = "user" | "group";
 export type * from "./dashboard-auth-and-account-contract.js";
 // Quản lý dữ liệu (dung lượng kho, xóa file giữ tin): storage-management-contract.ts
 export type * from "./storage-management-contract.js";
-// Cửa sổ Xem bình chọn nhóm (chỉ xem): poll-view-contract.ts
+// Bình chọn nhóm (xem + tạo / bình chọn / thêm phương án / khóa / chia sẻ): poll-view-contract.ts
 export type * from "./poll-view-contract.js";
 import type { StorageOverviewResponse } from "./storage-management-contract.js";
 

@@ -4,6 +4,7 @@ import { useDashboardShell } from "../../layout/dashboard-shell-context";
 import { IconWarning } from "../../shared/dashboard-icons";
 import { nowInZone } from "../../shared/format-archive-time";
 import { ComposerAttachmentStrip } from "./composer-attachment-strip";
+import { ComposerCreatePollButton } from "./composer-create-poll-button";
 import { EMPTY_FORMAT, type FormatState } from "./composer-editor-commands";
 import { ComposerFormatToolbar } from "./composer-format-toolbar";
 import { ComposerReplyStrip } from "./composer-reply-strip";
@@ -38,12 +39,14 @@ const loadFormatOn = () => {
 export function MessageComposer({
   threadId,
   threadName,
+  isGroup = false,
   onQueued,
   replyTarget = null,
   onCancelReply,
 }: {
   threadId: string;
   threadName: string;
+  isGroup?: boolean;
   /** Tin chữ "gửi ngay" đã vào hàng đợi: khung chat hiện ngay bong bóng tạm (có định dạng) */
   onQueued: (item: OutboxItem, text: string, quote: ArchivedMessage | null, styles: TextStyleSpan[]) => void;
   replyTarget?: ArchivedMessage | null;
@@ -140,6 +143,7 @@ export function MessageComposer({
         onToggleFormat={toggleFormat}
         onSchedule={openSchedule}
         onDraft={() => void send.submit("draft")}
+        groupTools={isGroup ? <ComposerCreatePollButton threadId={threadId} disabled={send.busy !== null} /> : null}
       />
       {pickers.inputs}
 

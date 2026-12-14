@@ -11,6 +11,7 @@ type RawPoll = {
   options?: unknown;
   closed?: unknown;
   allow_multi_choices?: unknown;
+  allow_add_new_option?: unknown;
   is_anonymous?: unknown;
   created_time?: unknown;
   expired_time?: unknown;
@@ -66,6 +67,7 @@ export function toPollView(db: DatabaseSync, pollId: string): PollView | null {
     createdAt: isoOf(detail?.created_time),
     expiresAt: isoOf(detail?.expired_time),
     allowMultiChoices: detail?.allow_multi_choices === true,
+    allowAddNewOption: detail?.allow_add_new_option === true,
     isAnonymous: detail?.is_anonymous === true,
     closed: detail?.closed === true,
     voterCount: num(detail?.num_vote) || distinctVoters,

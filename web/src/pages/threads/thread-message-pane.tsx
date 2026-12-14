@@ -14,6 +14,7 @@ import { usePendingOutgoing } from "./use-pending-outgoing";
 import { useMessageActions } from "./use-message-actions";
 import { layoutSpans } from "./message-grouping";
 import { MediaViewerProvider } from "./media-viewer-context";
+import { PollDialogHost } from "./poll-dialog-host";
 import { collapseAlbums } from "./photo-album-grouping";
 import { collapseStickerRuns } from "./sticker-run-grouping";
 import { ThreadChatHeader } from "./thread-chat-header";
@@ -129,6 +130,7 @@ export function ThreadMessagePane({ threadId, focus, onBack }: { threadId: strin
 
   return (
     <MediaViewerProvider threadId={threadId} threadName={threadDisplayName(t.thread?.name)} timeZone={tz} onOpenMessage={(id) => void jump.jumpToMessage(id)}>
+    <PollDialogHost>
     <div className="relative flex h-full min-h-0 overflow-hidden bg-surface">
     <div className="relative flex min-w-0 flex-1 flex-col">
       <ThreadChatHeader
@@ -210,6 +212,7 @@ export function ThreadMessagePane({ threadId, focus, onBack }: { threadId: strin
         <MessageComposer
           threadId={threadId}
           threadName={threadDisplayName(t.thread?.name)}
+          isGroup={isGroup}
           onQueued={pending.add}
           replyTarget={acts.replyTarget}
           onCancelReply={acts.cancelReply}
@@ -222,6 +225,7 @@ export function ThreadMessagePane({ threadId, focus, onBack }: { threadId: strin
       <ThreadSearchPanel threadId={threadId} timeZone={tz} onClose={side.closeSearch} onJump={(id) => void jump.jumpToMessage(id)} />
     )}
     </div>
+    </PollDialogHost>
     </MediaViewerProvider>
   );
 }

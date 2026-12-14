@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { IconClock, IconFileText } from "../../shared/action-and-media-icons";
 import { IconZaloPhoto, IconZaloTextFormat } from "../../shared/composer-zalo-style-icons";
 import { ComposerAttachMenu } from "./composer-attach-menu";
@@ -5,7 +6,7 @@ import { ComposerToolButton } from "./composer-tool-button";
 
 /**
  * Hàng công cụ phía trên ô soạn, thứ tự như Zalo PC: Gửi hình ảnh, Đính kèm File, Định dạng tin nhắn; rồi Hẹn giờ, Lưu nháp của
- * kho. Số đo như Zalo Web: nút 32x32 cách nhau 12px, icon 24px, lề trái 8px, lề trên / dưới 4px.
+ * kho; trong nhóm thêm Tạo bình chọn. Số đo như Zalo Web: nút 32x32 cách nhau 12px, icon 24px, lề trái 8px, lề trên / dưới 4px.
  */
 export function ComposerTopToolbar(p: {
   busy: boolean;
@@ -21,6 +22,8 @@ export function ComposerTopToolbar(p: {
   onToggleFormat: () => void;
   onSchedule: () => void;
   onDraft: () => void;
+  /** Nút riêng của nhóm (Tạo bình chọn), đứng sau Định dạng như Zalo PC */
+  groupTools?: ReactNode;
 }) {
   return (
     <div className="flex items-center gap-3 border-b border-line px-2 py-1">
@@ -31,6 +34,7 @@ export function ComposerTopToolbar(p: {
       <ComposerToolButton title="Định dạng tin nhắn (Ctrl + Shift + X)" active={p.formatOn} onClick={p.onToggleFormat}>
         <IconZaloTextFormat size={24} />
       </ComposerToolButton>
+      {p.groupTools}
       <ComposerToolButton title="Hẹn giờ gửi tin này" active={p.scheduleOpen} disabled={p.busy} onClick={p.onSchedule}>
         <IconClock size={24} />
       </ComposerToolButton>

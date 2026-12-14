@@ -37,6 +37,8 @@ import type {
   StorageRemoveResult,
   StorageTab,
   StorageThreadsResponse,
+  CreatePollRequest,
+  CreatePollResponse,
   PollView,
   ThreadListResponse,
   ThreadMessagesResponse,
@@ -204,6 +206,12 @@ export const api = {
   storageDeleteBackups: (names: string[]) => post<StorageOverviewResponse>("/api/storage/backups/delete", { names }),
   /** Chi tiết một cuộc bình chọn (chỉ xem) - daemon lấy từ Zalo sau mỗi đợt hoạt động */
   poll: (pollId: string) => request<PollView>(`/api/polls/${encodeURIComponent(pollId)}`),
+  /** Làm việc bình chọn nhóm như Zalo: trả chi tiết mới nhất khi daemon đã làm xong */
+  pollCreate: (body: CreatePollRequest) => post<CreatePollResponse>("/api/polls", body),
+  pollVote: (pollId: string, optionIds: number[]) => post<PollView>(`/api/polls/${encodeURIComponent(pollId)}/vote`, { optionIds }),
+  pollAddOptions: (pollId: string, options: string[]) => post<PollView>(`/api/polls/${encodeURIComponent(pollId)}/options`, { options }),
+  pollLock: (pollId: string) => post<PollView>(`/api/polls/${encodeURIComponent(pollId)}/lock`),
+  pollShare: (pollId: string) => post<PollView>(`/api/polls/${encodeURIComponent(pollId)}/share`),
 
   settings: () => request<SettingsResponse>("/api/settings"),
   updateSettings: (patch: Partial<SendSettings>) =>

@@ -271,3 +271,15 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   trình đó cho chương trình khác, daemon tưởng đã có daemon đang chạy nên thoát. Giờ khóa ghi trước lần bật máy hiện tại được
   coi là khóa cũ; `pnpm stop` / `pnpm restart-daemon` cũng không còn có thể tắt nhầm chương trình khác.
 - Lỗi làm daemon không chạy được được ghi vào `daemon.log` trước khi thoát (trước đây daemon chạy ẩn thoát mà log trống).
+
+## 2026-12-14: bình chọn nhóm
+
+- MCP có lệnh bình chọn như mục Bình chọn của Zalo: `create_poll` (chọn nhiều phương án, cho thêm phương án, ẩn kết quả tới khi
+  bình chọn, ẩn người bình chọn, hạn kết thúc), `vote_poll`, `add_poll_options`, `share_poll`, `lock_poll`, và
+  `list_polls` / `get_poll` để đọc kết quả (số phiếu, ai chọn gì). `read_thread` ghi mã bình chọn ở dòng bình chọn.
+- Dashboard: nút Tạo bình chọn ở khung soạn của nhóm; cửa sổ Bình chọn cho chọn phương án rồi Xác nhận, thêm phương án, Chia sẻ,
+  Khóa (người tạo).
+- Ô Ghim lên đầu trò chuyện ở cửa sổ Tạo bình chọn của dashboard (MCP không ghim lúc tạo): kho hỏi lại Zalo xem đã ghim thật
+  chưa; hội thoại đã ghim đủ số mục tối đa thì Zalo tự bỏ ghim mục cũ, kho báo rõ mục nào vừa bị bỏ.
+- Daemon làm trên Zalo rồi lấy lại kết quả ngay. Khóa khẩn cấp và chế độ Chỉ đọc chặn mọi việc bình chọn; Zalo từ chối (vd nhóm
+  chỉ cho trưởng nhóm tạo bình chọn) thì báo lỗi nguyên văn, không bật khóa khẩn cấp.

@@ -116,11 +116,20 @@ tin gốc đúng dạng zca-js cần (nội dung, loại tin, propertyExt, uidFr
 `{ title }` thì đổi thành chuỗi vì zca-js từ chối tin chữ có nội dung đối tượng) vào `outbox.reply_quote_json` (migration 27).
 Daemon gửi `{ msg, mentions?, quote }` (`outbox/outbox-zalo-message-content.ts`); zca-js gọi API `/quote` của Zalo.
 
-Bình chọn nhóm (chỉ xem): tin `group.poll` mang sẵn mẫu câu + câu hỏi + mã trong `content.params` (`archive/zalo-poll-notice.ts`);
+Bình chọn nhóm: tin `group.poll` mang sẵn mẫu câu + câu hỏi + mã trong `content.params` (`archive/zalo-poll-notice.ts`);
 lúc ghi tin, chữ thành câu như Zalo và `poll_activity` ghi mốc hoạt động; lúc đọc, câu dựng lại theo danh bạ (như thông báo
 nhóm) kèm `poll: { pollId, action }`. Phương án + số phiếu không có trong tin: `daemon/poll-detail-refresher.ts` gọi
 getPollDetail (chỉ đọc, mỗi 5 giây tối đa một cuộc, luật chọn ở `storage/poll-store.ts`) và lưu `poll_snapshots`;
-`GET /api/polls/:pollId` đổi mã người chọn ra tên + avatar theo danh bạ. Không có lệnh bình chọn nào.
+`GET /api/polls/:pollId` đổi mã người chọn ra tên + avatar theo danh bạ.
+Làm bình chọn (tạo, bình chọn, thêm phương án, khóa, chia sẻ): MCP (`mcp/register-poll-tools.ts`, cùng `list_polls` / `get_poll`
+để đọc kết quả; `read_thread` ghi `poll_id` ở dòng bình chọn) và dashboard (nút Tạo bình chọn ở khung soạn của nhóm, chọn phương án /
+thêm phương án / Chia sẻ / Khóa trong cửa sổ Bình chọn, `dashboard/routes/poll-action-routes.ts`) dùng chung `outbox/request-poll-action.ts`:
+kiểm (`outbox/poll-action-rules.ts`), ghi `poll_requests` (migration 38), chờ daemon. `outbox/poll-action-loop.ts` trong daemon gọi
+Zalo (tạo qua `zalo/zca-create-poll-api.ts` để có ô Ghim: cờ `pinAct` là số 1 / 0, Zalo bỏ qua true / false mà không báo;
+hạn là mốc giờ ms, 0 = không hạn; ô Ghim chỉ có trên dashboard, MCP không ghim lúc tạo; tạo kèm ghim thì so danh sách ghim trước / sau - `outbox/board-pin-list.ts`: hội thoại ghim tối đa vài mục, ghim thêm thì Zalo tự bỏ
+mục cũ mà không báo, kho nói rõ mục nào bị bỏ), rồi hỏi lại chi tiết và lưu
+`poll_snapshots` để kết quả trả về ngay. Khóa khẩn cấp + Chỉ đọc chặn; Zalo từ chối (nhóm chỉ cho trưởng nhóm tạo, chỉ người tạo
+được khóa...) thì trả lỗi nguyên văn, không bật khóa khẩn cấp.
 
 Chế độ trình chiếu (chia sẻ màn hình chỉ hiện vài hội thoại): thẻ Phân loại của Zalo lấy bằng getLabels (chỉ đọc, cùng lượt
 đồng bộ bạn bè trong `daemon/directory-lookup-loop.ts`, `zalo/zalo-label-sync.ts`), lưu cả bộ JSON ở bảng meta

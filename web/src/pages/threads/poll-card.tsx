@@ -1,8 +1,8 @@
-import { useState } from "react";
 import { useArchiveTimeZone } from "../../layout/dashboard-shell-context";
 import { IconChevronDown } from "../../shared/dashboard-icons";
 import { Badge, LoadingText } from "../../shared/ui-bits";
-import { PollDetailDialog, PollStatusNote } from "./poll-detail-dialog";
+import { PollStatusNote } from "./poll-detail-dialog";
+import { useOpenPollDialog } from "./poll-dialog-host";
 import { pollEndTimeLabel } from "./poll-end-time-label";
 import { PollOptionsList } from "./poll-options-list";
 import { usePollView } from "./use-poll-view";
@@ -13,12 +13,12 @@ const CARD_OPTIONS = 3;
 /**
  * Thẻ bình chọn như Zalo PC, đặt ngay dưới dòng mới nhất của cuộc bình chọn (xem `pollCardAnchors`): câu hỏi, hạn ("Kết thúc
  * lúc 00:00 Ngày mai"), chọn nhiều phương án, số người bình chọn, tối đa 3 phương án + số phiếu. Bấm số người hay "Còn N lựa
- * chọn khác" thì mở cửa sổ kết quả đầy đủ. CHỈ XEM: không có nút Bình chọn (bình chọn trên Zalo).
+ * chọn khác" thì mở cửa sổ kết quả đầy đủ. Bình chọn / thêm phương án / khóa ở cửa sổ đó.
  */
 export function PollCard({ pollId }: { pollId: string }) {
   const tz = useArchiveTimeZone();
   const { view, error } = usePollView(pollId);
-  const [open, setOpen] = useState(false);
+  const openDialog = useOpenPollDialog();
   const end = view ? pollEndTimeLabel(view.expiresAt, tz) : null;
   const moreOptions = view ? view.options.length - CARD_OPTIONS : 0;
   const link = "font-medium text-zalo-600 hover:underline dark:text-zalo-500";
@@ -41,13 +41,13 @@ export function PollCard({ pollId }: { pollId: string }) {
           <PollStatusNote view={view} />
           {view.status !== "pending" && view.options.length > 0 && (
             <>
-              <button type="button" onClick={() => setOpen(true)} className={`flex items-center gap-1 text-[13.5px] ${link}`}>
+              <button type="button" onClick={() => openDialog(pollId)} className={`flex items-center gap-1 text-[13.5px] ${link}`}>
                 {view.voterCount} người bình chọn
                 <IconChevronDown size={16} className="-rotate-90" />
               </button>
               <PollOptionsList view={view} variant="card" limit={CARD_OPTIONS} />
               {moreOptions > 0 && (
-                <button type="button" onClick={() => setOpen(true)} className="text-[13.5px] text-chat-time hover:underline">
+                <button type="button" onClick={() => openDialog(pollId)} className="text-[13.5px] text-chat-time hover:underline">
                   * Còn {moreOptions} lựa chọn khác
                 </button>
               )}
@@ -55,7 +55,6 @@ export function PollCard({ pollId }: { pollId: string }) {
           )}
         </>
       )}
-      {open && <PollDetailDialog pollId={pollId} onClose={() => setOpen(false)} />}
     </div>
   );
 }

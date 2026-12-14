@@ -12,6 +12,7 @@ export const MCP_SERVER_INSTRUCTIONS = [
     "markdown: bản xem trước tô màu bằng \\(\\color{...}\\) để khung chat hiện gần như Zalo.",
   "3. Người dùng bảo sửa: sửa chữ, gọi lại preview_message, dán lại. Người dùng duyệt: gửi ĐÚNG chữ đó.",
   "Người dùng bảo gửi ngay thì gửi luôn, không cần xem trước. Gửi lại nguyên một tin có sẵn trong kho: forward_message.",
+  "Lấy ý kiến cả nhóm: create_poll (bình chọn), xem kết quả bằng get_poll.",
   "",
   "TRÌNH BÀY TIN THÔNG BÁO, THƯ MỜI CHO DỄ ĐỌC (kiểu hay dùng trên Zalo):",
   "- dòng đầu: emoji + TIÊU ĐỀ IN HOA, đậm, có thể <big> và màu;",

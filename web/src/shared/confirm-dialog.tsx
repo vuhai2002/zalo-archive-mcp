@@ -68,12 +68,15 @@ function ConfirmDialog({
 
   useEffect(() => {
     (options.preferCancel ? cancelRef : confirmRef).current?.focus();
-    // Esc để hủy - giữ đúng phản xạ của hộp thoại gốc
+    // Esc để hủy - giữ đúng phản xạ của hộp thoại gốc. Bắt trước (capture) và chặn lại để cửa sổ phía sau (hộp xác nhận hay mở
+    // TỪ trong một cửa sổ khác) không đóng theo
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose(false);
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onClose(false);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose, options.preferCancel]);
 
   const cancelButton = (

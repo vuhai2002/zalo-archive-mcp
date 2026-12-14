@@ -15,8 +15,8 @@ export function startPollDetailRefresher(d: { db: DatabaseSync; log: Logger; api
 const INTERVAL_MS = 5_000;
 
 /**
- * Lấy chi tiết bình chọn nhóm (câu hỏi, phương án, số phiếu, người chọn) bằng getPollDetail - lệnh CHỈ ĐỌC, kho không bình
- * chọn. Mỗi nhịp (5 giây) hỏi tối đa MỘT cuộc: cuộc vừa có hoạt động (sau khi lắng 20 giây), mỗi cuộc tối đa một lần mỗi phút
+ * Lấy chi tiết bình chọn nhóm (câu hỏi, phương án, số phiếu, người chọn) bằng getPollDetail - lệnh CHỈ ĐỌC
+ * (việc bình chọn người dùng yêu cầu ở `outbox/poll-action-loop.ts`). Mỗi nhịp (5 giây) hỏi tối đa MỘT cuộc: cuộc vừa có hoạt động (sau khi lắng 20 giây), mỗi cuộc tối đa một lần mỗi phút
  * (luật chọn ở `nextPollDue`). Lúc bắt đầu: sửa chữ các tin bình chọn cũ + ghi nhận các cuộc cũ để lấy chi tiết một lần.
  */
 export class PollDetailRefresher {

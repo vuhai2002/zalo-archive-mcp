@@ -35,5 +35,11 @@ export function usePollView(pollId: string) {
     return () => clearTimeout(timer);
   }, [view, tries, load]);
 
-  return { view, error, reload: load };
+  /** Thay bằng chi tiết mới (kết quả trả về sau khi bình chọn / khóa...) */
+  const replace = useCallback((v: PollView) => {
+    setView(v);
+    setError(null);
+  }, []);
+
+  return { view, error, reload: load, replace };
 }

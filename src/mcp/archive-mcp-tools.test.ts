@@ -40,13 +40,18 @@ describe("MCP server kho", () => {
     const tools = (await client.listTools()).tools;
     const names = tools.map((t) => t.name).sort();
     assert.deepEqual(names, [
+      "add_poll_options",
       "cancel_outbox",
+      "create_poll",
       "draft_message",
       "forward_message",
       "get_attachment",
+      "get_poll",
       "list_group_members",
       "list_outbox",
+      "list_polls",
       "list_threads",
+      "lock_poll",
       "lookup_phones",
       "preview_message",
       "react_to_message",
@@ -57,12 +62,18 @@ describe("MCP server kho", () => {
       "send_batch",
       "send_file",
       "send_message",
+      "share_poll",
       "sync_status",
+      "vote_poll",
     ]);
     // Thu hồi đánh dấu phá hủy: ứng dụng của người dùng hỏi duyệt trước mỗi lần gọi
     assert.equal(tools.find((t) => t.name === "recall_message")?.annotations?.destructiveHint, true);
     // Gửi file cũng vậy: người dùng thấy người nhận + file + chữ và bấm duyệt mỗi lần
     assert.equal(tools.find((t) => t.name === "send_file")?.annotations?.destructiveHint, true);
+    // Khóa bình chọn không mở lại được: cũng hỏi duyệt
+    assert.equal(tools.find((t) => t.name === "lock_poll")?.annotations?.destructiveHint, true);
+    // Tạo bình chọn qua MCP không ghim
+    assert.equal("pin" in ((tools.find((t) => t.name === "create_poll")?.inputSchema.properties ?? {}) as object), false);
   });
 
   it("lời dặn chung cho mọi Claude: xem trước bằng preview_message, gọn dưới 2000 ký tự; preview_message dựng bản xem trước", async () => {

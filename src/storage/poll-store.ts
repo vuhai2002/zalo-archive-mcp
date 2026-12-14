@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 
 /**
- * Bình chọn nhóm trong kho (chỉ xem, không bình chọn): `poll_activity` = cuộc bình chọn nào vừa có tin `group.poll` (tạo,
+ * Bình chọn nhóm trong kho (việc người dùng yêu cầu - tạo, bình chọn... - ở `poll-request-store.ts`): `poll_activity` = cuộc bình chọn nào vừa có tin `group.poll` (tạo,
  * tham gia, đổi lựa chọn, khóa...), `poll_snapshots` = chi tiết daemon lấy từ Zalo (getPollDetail). Daemon hỏi lại một cuộc khi
  * có hoạt động mới hơn lần lấy trước, nhưng chờ các lượt liền nhau lắng xuống và không hỏi một cuộc quá dày.
  */
@@ -54,6 +54,16 @@ export function getPollSnapshot(db: DatabaseSync, pollId: string): PollSnapshot 
     | { detail_json: string | null; fetched_at: string; error: string | null }
     | undefined;
   return row ? { detailJson: row.detail_json, fetchedAt: row.fetched_at, error: row.error } : null;
+}
+
+/** Các cuộc bình chọn kho đã thấy (hoạt động mới nhất trước), một nhóm hoặc mọi nhóm */
+export function listPollIds(db: DatabaseSync, groupId: string | null, limit: number): string[] {
+  const rows = (
+    groupId
+      ? db.prepare("SELECT poll_id FROM poll_activity WHERE group_id = ? ORDER BY last_event_at DESC LIMIT ?").all(groupId, limit)
+      : db.prepare("SELECT poll_id FROM poll_activity ORDER BY last_event_at DESC LIMIT ?").all(limit)
+  ) as Array<{ poll_id: string }>;
+  return rows.map((r) => r.poll_id);
 }
 
 export function getPollActivity(db: DatabaseSync, pollId: string): PollActivity | null {

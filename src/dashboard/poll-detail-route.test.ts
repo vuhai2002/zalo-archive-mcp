@@ -29,7 +29,7 @@ async function setup() {
   return { ...h, db, cookie: await h.login() };
 }
 
-describe("bình chọn trên dashboard (chỉ xem)", () => {
+describe("bình chọn trên dashboard: xem", () => {
   it("đọc hội thoại: tin bình chọn thành câu như Zalo (tên theo danh bạ) kèm mã để mở cửa sổ Xem", async () => {
     const h = await setup();
     const r = (await (await h.call("/api/threads/g-1/messages?type=group", { cookie: h.cookie })).json()) as ThreadMessagesResponse;

@@ -16,6 +16,7 @@ import { registerPreviewMessageTool } from "./preview-message-tool.js";
 import { REACTION_CODES, reactToMessageTool, type ReactionName } from "./message-reaction-tool-handler.js";
 import { recallMessageTool } from "./outbox-recall-tool-handler.js";
 import { registerPhoneLookupTool } from "./phone-lookup-tool.js";
+import { registerPollTools } from "./register-poll-tools.js";
 import { registerSendFileTool } from "./register-send-file-tool.js";
 import { sendBatchTool } from "./send-batch-tool-handler.js";
 import { FORMAT_HELP } from "./send-text-format-help.js";
@@ -94,6 +95,7 @@ export function registerSendTools(server: McpServer, ctx: SendToolContext): void
   registerForwardMessageTool(server, ctx);
   registerPreviewMessageTool(server);
   registerPhoneLookupTool(server, ctx);
+  registerPollTools(server, ctx);
 
   server.registerTool(
     "schedule_message",

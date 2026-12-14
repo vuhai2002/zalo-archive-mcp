@@ -222,6 +222,9 @@ Lưu ý:
 | Gửi | `send_file` | gửi file / ảnh / video (kèm chữ) - chỉ khi bạn bảo; nhiều ảnh một lần thành một chùm như Zalo, mp4 thành video xem trước (bấm xem ngay trong khung chat), `as_file: true` thì mọi file (kể cả ảnh / video) đi thành thẻ file như nút Đính kèm File; chữ luôn gửi SAU ảnh / file; Claude liệt kê người nhận + file + chữ, ứng dụng hỏi bạn duyệt mỗi lần; thêm `send_date` + `send_time` là hẹn giờ (kho chép file vào `outbox-files/` của nick ngay lúc hẹn, daemon tự gửi đúng giờ); file bí mật (.env, khóa, mật khẩu) và dữ liệu nội bộ của kho bị chặn |
 | Gửi | `react_to_message` | thả cảm xúc (👍 ❤️ 😆 😮 😭 😡) vào một tin, số tin #N ở `read_thread` - chỉ khi bạn bảo |
 | Gửi | `recall_message` | thu hồi tin kho đã gửi - chỉ khi bạn bảo; Claude Code / Claude Desktop hỏi duyệt trước mỗi lần |
+| Đọc | `list_polls` / `get_poll` | các cuộc bình chọn trong nhóm: câu hỏi, hạn, số phiếu từng phương án, ai chọn gì (trừ ẩn danh) |
+| Gửi | `create_poll` | tạo bình chọn trong nhóm như Zalo (chọn nhiều, cho thêm phương án, ẩn kết quả, ẩn danh, hạn kết thúc; không ghim) - chỉ khi bạn bảo |
+| Gửi | `vote_poll` / `add_poll_options` / `share_poll` / `lock_poll` | bình chọn, thêm phương án, chia sẻ lại, khóa bình chọn - chỉ khi bạn bảo; khóa thì hỏi duyệt trước |
 
 MCP mang sẵn lời dặn chung (server instructions) mà ứng dụng Claude đọc mỗi khi nối vào kho: đưa tin cho bạn duyệt thì dán
 bản xem trước của `preview_message`, sửa thì dán lại, duyệt mới gửi; kèm cách trình bày tin thông báo / thư mời cho dễ đọc. Ai

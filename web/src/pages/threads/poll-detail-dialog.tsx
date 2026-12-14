@@ -5,7 +5,9 @@ import { useChotNen } from "../../shared/backdrop-close-guard";
 import { IconChevronDown, IconClose } from "../../shared/dashboard-icons";
 import { formatDateTime } from "../../shared/format-archive-time";
 import { Badge, ErrorNote, LoadingText } from "../../shared/ui-bits";
+import { PollDialogActions } from "./poll-dialog-actions";
 import { PollOptionsList } from "./poll-options-list";
+import { initialSelection, toggleSelection } from "./poll-vote-selection";
 import { usePollView } from "./use-poll-view";
 
 /** Dòng trạng thái chung cho thẻ và cửa sổ: chưa lấy được chi tiết / lấy hỏng */
@@ -16,13 +18,20 @@ export function PollStatusNote({ view }: { view: PollView }) {
 }
 
 /**
- * Cửa sổ "Bình chọn" như Zalo PC nhưng CHỈ XEM: câu hỏi, người tạo, chọn nhiều phương án, số người / lượt bình chọn, các phương
- * án với số phiếu + avatar người chọn, dấu tích phương án mình đã chọn. Không có Thêm lựa chọn / Xác nhận - bình chọn trên Zalo.
+ * Cửa sổ "Bình chọn" như Zalo PC: câu hỏi, người tạo, chọn nhiều phương án, số người / lượt bình chọn, các phương án với số
+ * phiếu + avatar người chọn, dấu tích phương án mình đã chọn. Bình chọn còn mở thì bấm phương án để chọn rồi Xác nhận; thêm
+ * phương án, Chia sẻ, Khóa (người tạo) ở cuối - daemon làm trên Zalo bằng nick đang dùng.
  */
 export function PollDetailDialog({ pollId, onClose }: { pollId: string; onClose: () => void }) {
   const tz = useArchiveTimeZone();
-  const { view, error } = usePollView(pollId);
+  const { view, error, replace } = usePollView(pollId);
   const [showNames, setShowNames] = useState(false);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  // Mỗi lần có chi tiết mới (tải lần đầu, sau khi bình chọn...) thì lựa chọn trên cửa sổ trở về đúng như trên Zalo
+  useEffect(() => {
+    if (view) setSelected(initialSelection(view));
+  }, [view]);
+  const canPick = view !== null && view.status === "ready" && !view.closed && !(view.expiresAt && Date.parse(view.expiresAt) <= Date.now());
   const nen = useChotNen(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -69,15 +78,21 @@ export function PollDetailDialog({ pollId, onClose }: { pollId: string; onClose:
                     {view.voterCount} người bình chọn, {view.voteCount} lượt bình chọn
                     {!view.isAnonymous && <IconChevronDown size={16} className={showNames ? "rotate-180" : "-rotate-90"} />}
                   </button>
-                  <PollOptionsList view={view} variant="dialog" showNames={showNames} />
+                  <PollOptionsList
+                    view={view}
+                    variant="dialog"
+                    showNames={showNames}
+                    selected={canPick ? selected : undefined}
+                    onToggle={canPick ? (id) => setSelected((s) => toggleSelection(view, s, id)) : undefined}
+                  />
                 </>
               )}
             </>
           )}
         </div>
-        <footer className="border-t border-line px-5 py-2.5 text-[12px] text-ink-soft">
-          Chỉ xem trong kho - bình chọn trên Zalo.
-          {view?.fetchedAt ? ` Kết quả cập nhật lúc ${formatDateTime(view.fetchedAt, tz)}.` : ""}
+        <footer className="space-y-2 border-t border-line px-5 py-3">
+          {view?.status === "ready" && <PollDialogActions view={view} selected={selected} onDone={replace} />}
+          {view?.fetchedAt && <p className="text-[12px] text-ink-soft">Kết quả cập nhật lúc {formatDateTime(view.fetchedAt, tz)}.</p>}
         </footer>
       </div>
     </div>
