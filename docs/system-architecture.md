@@ -126,10 +126,18 @@ Làm bình chọn (tạo, bình chọn, thêm phương án, khóa, chia sẻ): M
 thêm phương án / Chia sẻ / Khóa trong cửa sổ Bình chọn, `dashboard/routes/poll-action-routes.ts`) dùng chung `outbox/request-poll-action.ts`:
 kiểm (`outbox/poll-action-rules.ts`), ghi `poll_requests` (migration 38), chờ daemon. `outbox/poll-action-loop.ts` trong daemon gọi
 Zalo (tạo qua `zalo/zca-create-poll-api.ts` để có ô Ghim: cờ `pinAct` là số 1 / 0, Zalo bỏ qua true / false mà không báo;
-hạn là mốc giờ ms, 0 = không hạn; ô Ghim chỉ có trên dashboard, MCP không ghim lúc tạo; tạo kèm ghim thì so danh sách ghim trước / sau - `outbox/board-pin-list.ts`: hội thoại ghim tối đa vài mục, ghim thêm thì Zalo tự bỏ
-mục cũ mà không báo, kho nói rõ mục nào bị bỏ), rồi hỏi lại chi tiết và lưu
+hạn là mốc giờ ms, 0 = không hạn; ô Ghim chỉ có trên dashboard, MCP không ghim lúc tạo; tạo kèm ghim thì so danh sách ghim trước / sau như dưới), rồi hỏi lại chi tiết và lưu
 `poll_snapshots` để kết quả trả về ngay. Khóa khẩn cấp + Chỉ đọc chặn; Zalo từ chối (nhóm chỉ cho trưởng nhóm tạo, chỉ người tạo
 được khóa...) thì trả lỗi nguyên văn, không bật khóa khẩn cấp.
+
+Ghim trên Zalo (thanh ghim đầu hội thoại): MCP `list_pins` / `pin` / `unpin` (`mcp/register-pin-tools.ts`) qua
+`outbox/request-pin-action.ts` (kiểm, ghi `pin_requests` - migration 39, chờ daemon bằng `outbox/wait-for-daemon-request.ts`). Daemon
+(`outbox/pin-action-loop.ts`) gọi bảng tin của hội thoại (`zalo/zca-board-pin-api.ts`: nhóm `group_board`, 1-1 `friend_board`): tin ghim là
+mục loại 2 với `params` dựng từ tin trong kho (`outbox/build-pin-message-params.ts`). Bình chọn là mục loại 3 mang mã bình chọn,
+chỉ ghim được lúc tạo (ô Ghim của dashboard); ghim bình chọn có sẵn chưa tìm được đường Zalo nhận (chi tiết ở `zalo/zca-board-pin-api.ts`).
+Mọi lần ghim so danh sách trước / sau (`outbox/board-pin-list.ts`): hội thoại ghim tối đa vài mục, ghim thêm thì Zalo tự bỏ mục cũ
+mà không báo - kho nói rõ mục nào bị bỏ, hoặc Zalo đã không ghim. Bỏ ghim gặp "bảng tin đã đổi" (mã 183) thì hỏi lại rồi thử một
+lần. Xem danh sách luôn làm được; ghim / bỏ ghim bị khóa khẩn cấp + Chỉ đọc chặn.
 
 Chế độ trình chiếu (chia sẻ màn hình chỉ hiện vài hội thoại): thẻ Phân loại của Zalo lấy bằng getLabels (chỉ đọc, cùng lượt
 đồng bộ bạn bè trong `daemon/directory-lookup-loop.ts`, `zalo/zalo-label-sync.ts`), lưu cả bộ JSON ở bảng meta

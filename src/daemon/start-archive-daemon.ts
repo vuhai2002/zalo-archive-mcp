@@ -22,6 +22,7 @@ import { startPhoneLookupLoop } from "./start-phone-lookup-loop.js";
 import { installPhoneLookupApi, type PhoneLookupOutcome } from "../zalo/zca-phone-lookup-api.js";
 import { startRecallAndReactionLoops } from "./start-recall-and-reaction-loops.js";
 import { startPollDetailRefresher } from "./poll-detail-refresher.js";
+import { startPinActionLoop } from "./start-pin-action-loop.js";
 import { startPollActionLoop } from "./start-poll-action-loop.js";
 import { applyPastMyDocumentsDeletes } from "./my-documents-past-deletes-backfill.js";
 
@@ -175,6 +176,7 @@ export function startArchiveDaemon(d: DaemonDeps): ArchiveHandle {
   stops.push(startPollDetailRefresher({ db, log, api }));
   // Bình chọn nhóm người dùng yêu cầu (MCP / dashboard): tạo, bình chọn, thêm phương án, khóa, chia sẻ
   stops.push(startPollActionLoop({ api, db, log, isReadOnly: d.isReadOnly, isListenerConnected: listener.isConnected }));
+  stops.push(startPinActionLoop({ api, db, log, isReadOnly: d.isReadOnly, isListenerConnected: listener.isConnected }));
 
   // Đồng bộ từ điện thoại: chỉ gắn listener sự kiện, không tự gửi yêu cầu nào
   const mobileSync = new MobileSyncSession({

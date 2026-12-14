@@ -224,6 +224,8 @@ Lưu ý:
 | Gửi | `recall_message` | thu hồi tin kho đã gửi - chỉ khi bạn bảo; Claude Code / Claude Desktop hỏi duyệt trước mỗi lần |
 | Đọc | `list_polls` / `get_poll` | các cuộc bình chọn trong nhóm: câu hỏi, hạn, số phiếu từng phương án, ai chọn gì (trừ ẩn danh) |
 | Gửi | `create_poll` | tạo bình chọn trong nhóm như Zalo (chọn nhiều, cho thêm phương án, ẩn kết quả, ẩn danh, hạn kết thúc; không ghim) - chỉ khi bạn bảo |
+| Đọc | `list_pins` | hội thoại (nhóm / 1-1) đang ghim gì trên Zalo: tin (kèm số #N), bình chọn, ghi chú |
+| Gửi | `pin` / `unpin` | ghim một tin lên đầu hội thoại (nhóm / 1-1), bỏ ghim - chỉ khi bạn bảo; chưa ghim được bình chọn có sẵn (ghim trên Zalo); bỏ ghim thì hỏi duyệt trước. Đã đủ mục ghim thì Zalo tự bỏ mục cũ, kết quả ghi rõ |
 | Gửi | `vote_poll` / `add_poll_options` / `share_poll` / `lock_poll` | bình chọn, thêm phương án, chia sẻ lại, khóa bình chọn - chỉ khi bạn bảo; khóa thì hỏi duyệt trước |
 
 MCP mang sẵn lời dặn chung (server instructions) mà ứng dụng Claude đọc mỗi khi nối vào kho: đưa tin cho bạn duyệt thì dán

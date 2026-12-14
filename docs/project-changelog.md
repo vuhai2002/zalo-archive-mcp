@@ -279,7 +279,8 @@ Bản gọn theo tính năng. Ví dụ và số liệu chỉ mô tả hành vi, 
   `list_polls` / `get_poll` để đọc kết quả (số phiếu, ai chọn gì). `read_thread` ghi mã bình chọn ở dòng bình chọn.
 - Dashboard: nút Tạo bình chọn ở khung soạn của nhóm; cửa sổ Bình chọn cho chọn phương án rồi Xác nhận, thêm phương án, Chia sẻ,
   Khóa (người tạo).
-- Ô Ghim lên đầu trò chuyện ở cửa sổ Tạo bình chọn của dashboard (MCP không ghim lúc tạo): kho hỏi lại Zalo xem đã ghim thật
-  chưa; hội thoại đã ghim đủ số mục tối đa thì Zalo tự bỏ ghim mục cũ, kho báo rõ mục nào vừa bị bỏ.
+- Ghim trên Zalo là lệnh MCP riêng, không gộp vào lúc tạo bình chọn: `list_pins` (đang ghim gì), `pin` (ghim một tin, nhóm hoặc 1-1;
+  chưa ghim được bình chọn có sẵn - Zalo không cho), `unpin`. Hội thoại ghim được tối đa vài mục; ghim thêm khi đã đủ thì Zalo tự bỏ ghim mục cũ, kho báo rõ
+  mục nào vừa bị bỏ. Ô Ghim trong cửa sổ Tạo bình chọn của dashboard cũng được kiểm như vậy.
 - Daemon làm trên Zalo rồi lấy lại kết quả ngay. Khóa khẩn cấp và chế độ Chỉ đọc chặn mọi việc bình chọn; Zalo từ chối (vd nhóm
   chỉ cho trưởng nhóm tạo bình chọn) thì báo lỗi nguyên văn, không bật khóa khẩn cấp.

@@ -49,10 +49,12 @@ describe("MCP server kho", () => {
       "get_poll",
       "list_group_members",
       "list_outbox",
+      "list_pins",
       "list_polls",
       "list_threads",
       "lock_poll",
       "lookup_phones",
+      "pin",
       "preview_message",
       "react_to_message",
       "read_thread",
@@ -64,6 +66,7 @@ describe("MCP server kho", () => {
       "send_message",
       "share_poll",
       "sync_status",
+      "unpin",
       "vote_poll",
     ]);
     // Thu hồi đánh dấu phá hủy: ứng dụng của người dùng hỏi duyệt trước mỗi lần gọi
@@ -72,7 +75,8 @@ describe("MCP server kho", () => {
     assert.equal(tools.find((t) => t.name === "send_file")?.annotations?.destructiveHint, true);
     // Khóa bình chọn không mở lại được: cũng hỏi duyệt
     assert.equal(tools.find((t) => t.name === "lock_poll")?.annotations?.destructiveHint, true);
-    // Tạo bình chọn qua MCP không ghim
+    assert.equal(tools.find((t) => t.name === "unpin")?.annotations?.destructiveHint, true);
+    // Tạo bình chọn không có ô ghim: ghim là lệnh riêng
     assert.equal("pin" in ((tools.find((t) => t.name === "create_poll")?.inputSchema.properties ?? {}) as object), false);
   });
 

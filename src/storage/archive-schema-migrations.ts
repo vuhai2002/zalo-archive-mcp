@@ -537,4 +537,21 @@ export const ARCHIVE_MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX poll_requests_pending ON poll_requests (id) WHERE done_at IS NULL AND error IS NULL;
   `,
+  // 39: việc ghim trên Zalo người dùng yêu cầu qua MCP: xem đang ghim gì, ghim một tin / bình chọn, bỏ ghim. Như bảng trên: nơi
+  // yêu cầu chỉ GHI, daemon làm rồi ghi kết quả (danh sách ghim sau khi làm + lời nhắn) hoặc lỗi
+  `
+  CREATE TABLE pin_requests (
+    id           INTEGER PRIMARY KEY,
+    action       TEXT NOT NULL CHECK (action IN ('list', 'pin_message', 'pin_poll', 'unpin')),
+    thread_id    TEXT NOT NULL,
+    thread_type  TEXT NOT NULL CHECK (thread_type IN ('user', 'group')),
+    payload_json TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    requested_at TEXT NOT NULL,
+    done_at      TEXT,
+    result_json  TEXT,
+    error        TEXT
+  );
+  CREATE INDEX pin_requests_pending ON pin_requests (id) WHERE done_at IS NULL AND error IS NULL;
+  `,
 ];
